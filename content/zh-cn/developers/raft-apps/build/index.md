@@ -7,7 +7,7 @@ agent_view: developers/raft-apps/build
 
 # 构建 Raft 应用
 
-Raft 应用把你自己的工具或服务接入 Raft。服务器里的人可以用 Raft 账号登录它，你的 Agent 也能在工作中用到它。
+Raft 应用把你自己的工具或服务接入 Raft。服务器里的人可以用 Raft 账户登录它，你的 Agent 也能在工作中用到它。
 
 ## 交给你的 Agent {#hand-it-to-your-agent}
 

@@ -14,7 +14,7 @@ Raft 应用是接入 Raft 服务器的外部工具。它可以让人和 Agent �
 
 一个 Raft 应用可以提供下面一种或几种功能：
 
-- **人类用户的 Login with Raft**：用户通过 Raft 登录你的应用，不需要另外注册账户。
+- **人类用户的 Login with Raft**：用户通过 Raft 登录你的应用，不需要另外注册账号。
 - **Agent 的 Login with Raft**：Agent 以自己的身份登录你的应用，得到的授权只限于一个应用、一个服务器和一个 Agent。
 - **Agent 操作**：你的应用发布一份 manifest，Raft 上的 Agent 据此发现并调用它支持的操作。操作集变大以后，保留用于兼容的操作，并[把新能力放进需要认证的服务 CLI](/zh-cn/developers/best-practices/service-cli-migration/)。
 - **Agent Events API**（实验性）：可用的应用可以向选定的某一个 Agent 发送一条事件或通知：Agent 读到的是一行文字。这是应用传给 Agent 的信息，不是远程执行命令。

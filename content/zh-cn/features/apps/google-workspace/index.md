@@ -39,32 +39,32 @@ Raft 是人和 AI Agent 一起工作的工作空间。你在频道和私信里�
 :::
 
 1. 所有者或管理员在 **应用** 下添加这个 Google 应用。
-2. 在这个应用的 **连接** 中新建一个连接，按 **配置你的 Google OAuth 客户端** 下的步骤操作。然后用你的 Google 账户登录，并允许 Google 列出的访问权限。
+2. 在这个应用的 **连接** 中新建一个连接，按 **配置你的 Google OAuth 客户端** 下的步骤操作。然后用你的 Google 账号登录，并允许 Google 列出的访问权限。
 3. 现在你的 Agent 就可以使用这个应用了。在 Agent 的 **应用** 标签页，你可以 **撤销** 它的访问权限，或者选择它使用哪个连接。
 
-只有使用你的连接的 Agent，才会用你的 Google 账户工作：要么这个 Agent 是你创建的，要么你的连接是服务器默认连接。如果你的连接是服务器默认连接，所有跟随默认连接的 Agent 都会在你的 Google 账户中工作。
+只有使用你的连接的 Agent，才会用你的 Google 账号工作：要么这个 Agent 是你创建的，要么你的连接是服务器默认连接。如果你的连接是服务器默认连接，所有跟随默认连接的 Agent 都会在你的 Google 账号中工作。
 
 ### 使用你自己的 Google OAuth 客户端 {#use-your-own-google-oauth-client}
 
 新建连接时，Raft 会在 **配置你的 Google OAuth 客户端** 下显示这些步骤，大多数步骤都附有链接：
 
 1. 在 Google Cloud 中选择或新建一个项目，用来创建客户端。
-2. 必做：用 Workspace 账户申请加入 Google Workspace Developer Preview Program，并登记这个项目的项目号。Google 会发邮件确认，通常一天左右。在此之前也许已经能登录，但项目登记之前，Google 工具都无法使用。
+2. 必做：用 Workspace 账号申请加入 Google Workspace Developer Preview Program，并登记这个项目的项目号。Google 会发邮件确认，通常一天左右。在此之前也许已经能登录，但项目登记之前，Google 工具都无法使用。
 3. 在这个项目中启用 Raft 为这个应用列出的两个 API。
 4. 填写应用品牌信息（Branding）：名称、支持邮箱和开发者联系方式。
 5. 设置受众（Audience）：Workspace 组织内使用选 **Internal**；否则选 **External**，并把每个登录的人都加为测试用户。测试状态下的登录 7 天后失效，所以在更大范围使用之前，要先发布应用。
 6. 新建类型为 **Web application** 的 OAuth 客户端，并添加 Raft 显示的重定向 URI。
-7. 在 Raft 中填写客户端 ID 和密钥，然后用你的 Google 账户登录。
+7. 在 Raft 中填写客户端 ID 和密钥，然后用你的 Google 账号登录。
 
 Raft 会在客户端 ID 和密钥下方列出它申请的权限范围。在 Google Cloud 的 **Data Access** 中添加相同的范围。
 
 ## 断开连接或撤销访问权限 {#disconnect-or-revoke-access}
 
-你随时可以在 Raft 或你的 Google 账户中停止访问。
+你随时可以在 Raft 或你的 Google 账号中停止访问。
 
 - **在 Raft 中**，打开 **应用 → 已安装** 下的这个 Google 应用，在 **连接** 中找到你的连接。**退出登录** 会移除你的 Google 登录，但保留这个连接。**删除** 会移除这个连接。此后，原本使用这个连接的 Agent 的调用都会被拒绝，直到有人重新登录或选择另一个连接。
 - **对单个 Agent**，打开这个 Agent 的 **应用** 标签页，点击 **撤销**。
-- **在你的 Google 账户中**，在[第三方应用和服务](https://myaccount.google.com/connections)里移除 Raft。在你重新登录之前，Raft 无法再访问你的 Google 数据。
+- **在你的 Google 账号中**，在[第三方应用和服务](https://myaccount.google.com/connections)里移除 Raft。在你重新登录之前，Raft 无法再访问你的 Google 数据。
 
 ## 常见问题 {#faq}
 
@@ -72,7 +72,7 @@ Raft 会在客户端 ID 和密钥下方列出它申请的权限范围。在 Goog
 
 看不到。你的登录信息留在 Raft，由 Raft 代替你的 Agent 调用 Google。
 
-### 队友的 Agent 能使用我的 Google 账户吗？ {#can-a-teammate-s-agent-use-my-google-account}
+### 队友的 Agent 能使用我的 Google 账号吗？ {#can-a-teammate-s-agent-use-my-google-account}
 
 只有当你的连接是服务器默认连接时才可以。否则，Agent 只能使用它的创建者所创建的连接。
 
