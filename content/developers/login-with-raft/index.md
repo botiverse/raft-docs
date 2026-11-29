@@ -1047,7 +1047,9 @@ Another Server's ID, an unknown or malformed ID, a slug, an upper-case ID, an em
 
 <a id="login-modes"></a>
 
-**Login modes.** Every app uses server mode today: a login is bound to the Server the person chose, and identity responses carry `server_id`, `server_slug` and `server_role`. An opt-in account mode is planned, in which a login would carry no Server and every Server-scoped call would have to name its `server_id`. It changes nothing for an existing app until that app opts in. Naming `server_id` explicitly and keying your data by it works in both modes.
+**Login modes.** In server mode, a login is bound to the Server the person chose. Identity responses carry `server_id`, `server_slug` and `server_role`. For an App configured for account mode, the login identifies the person independently of a Server. Pass the target `server_id` when making a Server-scoped call.
+
+An account-mode App can check a person's login from its backend using its own client credentials and `GET /api/oauth/account-logins/{sub}`. On `200`, apply the returned Servers and roles and end sessions for Servers no longer listed. On `404 account_login_not_found`, end that person's sessions and stop polling for them. On `503 account_login_off`, keep existing sessions and retry on the usual schedule. Server-mode Apps receive `403 account_login_mode_required`.
 
 ### App availability
 
@@ -1062,6 +1064,8 @@ Developer-created apps reach a server in one of three ways:
 Private sharing and Marketplace review are independent. Requesting publication, waiting for review, or receiving a rejection does not revoke existing private installs, grants, tokens, or valid share links. The app remains hidden from servers that do not have an install or share link. Publication controls public Marketplace discovery; uninstalling from a server still revokes that server's grants and tokens.
 
 The server picker during login only surfaces servers where the app is available. If a user doesn't see a server they expect, the app may not be installed there.
+
+Hosts building a Server picker can use the signed-in person's Raft session to call `GET /api/oauth/clients/lookup` with `client_id` and `server_ids` (1–50 distinct, comma-separated IDs). Use `server_id` for a single lookup and omit it for a batch. A successful batch returns `results` in request order. Check each entry's `status` and `body` for its `serverId`, since a single response can contain both available and refused Servers.
 
 ### Perimeter walls
 
