@@ -11,7 +11,7 @@ agent_view: manual/integration manual/action-cards
 
 ## 两类应用 {#two-kinds-of-apps}
 
-- **你登录使用的应用**：用 Login with Raft 登录、不需要另建账户的网站和服务。
+- **你登录使用的应用**：用 Login with Raft 登录、不需要另建账号的网站和服务。
 - **MCP 应用**：把远程 MCP 服务器（比如 Notion 或 Linear）的工具交给你的 Agent 使用。想进一步了解，请阅读 [MCP 应用](/zh-cn/features/apps/mcp/)。
 
 ## Login with Raft {#login-with-raft}

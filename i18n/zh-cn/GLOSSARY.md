@@ -92,7 +92,8 @@
 | settings | 设置 | |
 | sidebar | 侧栏 | App 的叫法，不用「侧边栏」 |
 | composer | 消息输入框 | 发消息的那个输入区 |
-| account | 账户 | 不用「账号」 |
+| account（Raft 自己的：你的账户、注册、注销、成员或应用在 Raft 里的账户） | 账户 | 与应用一致（2026-11-26 裁定） |
+| account（其他服务的：GitHub、Google、MCP 应用连接的个人或团队账号、运行时订阅账号） | 账号 | 同一句里可以并存：「GitHub 账号 … Raft 账户」 |
 | action card | 操作卡片 | Agent 附在消息上、等人确认的卡片 |
 | redirect URL, callback URL | 回调地址 | 表单字段按 App：Return URL 是「返回网址」，Homepage URL 是「主页网址」 |
 | Experimental（文档里的标记） | 实验性 | |

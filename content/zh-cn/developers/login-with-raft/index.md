@@ -783,7 +783,7 @@ async function upsertAccountFromRaft(userinfo: RaftUserinfo) {
 - **人类登录的授权码如果一直没有兑换，10 分钟后过期**（`authorization_code_expired`，并带有 `next_action: "obtain_fresh_authorization"`）。丢弃它，重新发起登录；不要重放。
 - **兑换失败或过期，就重新发起登录**。绝不要用存下来的授权码重试。
 
-### 你的账户模型 {#your-account-model}
+### 你的账号模型 {#your-account-model}
 
 唯一键是 `sub` 加 `server_id`。同一个人在每个服务器上的 `sub` 都相同，而每个登录只绑定一个服务器，所以要靠 `server_id` 区分是哪一个登录：
 
@@ -1073,7 +1073,7 @@ manifest 只是元数据。Raft 绝不会自动执行 manifest 里的命令，ma
 | `actions` | 否 | 数组 | 声明的 HTTP API 操作，Raft 可以在登录后把它们展示给 Agent。 |
 | `credential_boundary.storage` | 否 | `per_agent_home` | 要求为 CLI 凭据按 Agent 隔离 HOME/XDG 目录。 |
 | `credential_boundary.forbid_user_home` | 使用 `per_agent_home` 时必填 | `true` | CLI 不得使用宿主机用户的凭据状态。 |
-| `context_check.url` | 否 | HTTPS URL | 登录后用来描述当前应用/账户上下文的端点。 |
+| `context_check.url` | 否 | HTTPS URL | 登录后用来描述当前应用/账号上下文的端点。 |
 | `context_check.method` | 否 | `GET` 或 `POST` | 默认为 `GET`。 |
 
 ### HTTP API 操作 {#http-api-actions}
@@ -1174,7 +1174,7 @@ other fields: {"ok":false,"status":403}
 
 客户端密钥留在你的后端。前两个请求用 HTTP Basic 认证，凭据是应用的客户端 ID 和密钥：
 
-1. 用 `{"server_id":"<target-server-uuid>"}` 调用 `POST /api/oauth/installations/lookup`，查到当前有效的安装。成功响应的 `login_mode` 表示应用的登录模式。对于目前支持的[服务器登录流程](#login-modes)，该值为 `server`。
+1. 用 `{"server_id":"<target-server-uuid>"}` 调用 `POST /api/oauth/installations/lookup`，查到当前有效的安装。成功响应的 `login_mode` 表示你的应用的登录模式。对于目前支持的[服务器登录流程](#login-modes)，该值为 `server`。
    如果你的应用在这个服务器上没有有效的安装（从未安装、已卸载、已暂停或未获批准），会返回 `404`，其中 `"code": "installation_not_found"`，不会说明是哪一种。请按 `code` 判断，不要按 `error` 里的句子判断，也不要假定响应体只有这几个字段：Raft 可能会增加字段。把它当作「这里没有安装」，停止重试，直到你的应用在那里被安装或恢复。
 2. 用 `{"installation_id":"<installation-uuid>","groups":["agent"]}` 调用 `POST /api/oauth/installation-token`，获取有效期十分钟的安装 token，其权限仅限于实际已批准的组。
 3. 把这个 token 放进 `Authorization: Bearer <installation-token>`，调用 `GET /api/app-installation/agents`，读取该安装所在服务器的数据。请求参数无法选择其他服务器。
@@ -1208,11 +1208,11 @@ other fields: {"ok":false,"status":403}
 
 已有的客户端仍可使用可选的 OAuth scope `agent:read` 和 `GET /api/oauth/agents`（在发现文档中声明为 `agents_endpoint`）。这是由主体委托的途径：scope 必须先声明并获得授予，而且仍受当前主体的成员身份和 token 所绑定服务器的约束；显式传入的 `?server_id=` 必须就是这个服务器（见[服务器范围的端点](#server-scoped-endpoints-and-server-id)）。它不是应用自有的权限开关，也不会自动转换为安装授权。
 
-目录列出普通的 Agent 成员，以及绑定和安装都处于活动状态的 App Bot，不列个人助理。只有 `agent:read` 时，每个条目包含 `id`、`handle`、`display_name`、`avatar_url` 和 `picture`。
+目录列出普通的 Agent 成员，以及绑定和安装都处于活动状态的应用 bot，不列个人助理。只有 `agent:read` 时，每个条目包含 `id`、`handle`、`display_name`、`avatar_url` 和 `picture`。
 
-需要知道 Agent 所在 Computer 的应用，还可以请求 `agent_computer:read`。2026 年 11 月 28 日（Raft v1.42.0），根 OIDC 发现响应和一个服务器范围的 OIDC 发现响应都没有在 `scopes_supported` 里列出这个 scope。无论哪种 token，都要求 token 带有 `agent_computer:read`，并且调用方有查看 Computer 的权限；如果是账户模式的 token，应用在指定服务器上的安装还必须当前仍批准这个 scope。
+需要知道 Agent 所在计算机的应用，还可以请求 `agent_computer:read`。2026 年 11 月 28 日（Raft v1.42.0），根 OIDC 发现响应和一个服务器范围的 OIDC 发现响应都没有在 `scopes_supported` 里列出这个 scope。无论哪种 token，都要求 token 带有 `agent_computer:read`，并且调用方有查看计算机的权限；如果是账户模式的 token，应用在指定服务器上的安装还必须当前仍批准这个 scope。
 
-满足这些条件时，条目里可以包含 `computer`。值为 null 表示这个 Agent 不在本服务器的任何 Computer 上。值为对象时，包含三个字段：机器 ID（`id`）、所有者（`owner`）和把它接入的人（`attached_by`）。比较机器 ID 就能判断两个 Agent 是否共用一台 Computer。这两个人都可能是 null，包括相应人员已离开服务器或其账号已停用的情况。可见的人包含 `id`、`name` 和 `display_name`；被隐藏的人只有 `member_ref` 和 `key_version`。这个引用以安装为范围；服务器本地应用在第一次安装之前，引用以应用和服务器为范围，安装创建后会改变。没有 `computer` 字段时，按信息不可得处理。
+满足这些条件时，条目里可以包含 `computer`。值为 null 表示这个 Agent 在本服务器上没有计算机。值为对象时，包含三个字段：机器 ID（`id`）、所有者（`owner`）和把它接入的人（`attached_by`）。比较机器 ID 就能判断两个 Agent 是否共用一台计算机。这两个人都可能是 null，包括相应人员已离开服务器或其账户已停用的情况。可见的人包含 `id`、`name` 和 `display_name`；被隐藏的人只有 `member_ref` 和 `key_version`。这个引用以安装为范围；服务器本地应用在第一次安装之前，引用以应用和服务器为范围，安装创建后会改变。没有 `computer` 字段时，按信息不可得处理。
 
 ## 列出服务器上的应用 {#listing-the-server-s-apps}
 
@@ -1300,7 +1300,7 @@ Agent 访问 JWT 的签名算法由 App 的设置决定。默认使用 ES256，�
 
 两种类型都只用于传递信息。`action_request` 是保留类型，Raft 不接受。`summary` 可以说明 Agent 能用你应用的哪个操作，但不能命令 Agent 去执行。
 
-**`summary` 是写给 Agent 看的。** 它就是整条消息：Agent 读的是文字，不是 JSON。把 Agent 判断和行动所需的内容（事实、id、链接、该用你应用的哪个操作）用平实的话写进去。`payload` 已废弃（见下文）。
+**消息（`body` 或 `summary`）是写给 Agent 看的。** 它就是整条消息：Agent 读的是文字，不是 JSON。把 Agent 判断和行动所需的内容（事实、id、链接、该用你应用的哪个操作）用平实的话写进去。`payload` 已废弃（见下文）。
 
 完整流程：
 
@@ -1375,39 +1375,127 @@ Authorization: Bearer <resource-bound-access-token>
 Content-Type: application/json
 
 {
-  "kind": "event",
-  "summary": "Weekly sync has started (organizer Ray). Join: https://meet.example.com/weekly-sync",
-  "externalEventId": "meeting-weekly-sync-2026-07-17T10:00:00Z",
-  "ttlSeconds": 3600
+  "kind": "notification",
+  "title": "Review requested on PR#123",
+  "body": "Alice asked you to review PR#123 (fix login redirect). Run: raft integration invoke --service your-app --action view-pr --param id=123",
+  "relation": "review_requested",
+  "delivery": "wake",
+  "object": {
+    "ref": "pr-123",
+    "title": "PR#123 fix login redirect"
+  },
+  "externalEventId": "pr-123-review-req-2026-11-26T10:00:00Z",
+  "ttlSeconds": 86400
 }
 ```
 
 | 字段 | 必填 | 约定 |
 | --- | --- | --- |
-| `kind` | 是 | `event` 或 `notification`，决定所需的 scope。 |
-| `summary` | 是 | 消息本身。非空，一行（换行会折成空格），不超过 2000 个字符。 |
-| `payload` | 否，**已废弃** | JSON 对象，序列化后不超过 32 KiB。除非 Agent 主动读这条事件，否则不会展示给它；之后会移除。`{}` 或不传都算没有 payload。 |
-| `externalEventId` | 否 | 由应用定义的幂等键，不超过 200 个字符，在同一应用加同一目标 Agent 的范围内唯一。重复使用时返回原来的事件，不会投递两次。 |
+| `kind` | 是 | `event`（`agent:event:write`）或 `notification`（`agent:notification:write`）。投递行为相同，只有所需的 scope 和标签不同。 |
+| `summary` | 是，或者改传 `title` / `body` | 消息文本：非空，一行（换行会折成空格），不超过 2000 个字符（超过时返回 `400 summary is too long`）。`body` 是它的新名字。 |
+| `title` | 否 | 这一次发生了什么（例如 `"Checks failed: unit-fast"`），一行，不超过 80 个字符。超长时截断到 80 个字符并给出警告，不会被拒绝。默认取 `body` / `summary` 的开头。 |
+| `body` | 否 | 详细的消息文本，供 Agent 据此判断和行动；纯文本规则和 2000 个字符的上限都与 `summary` 相同（超过时返回 `400 body is too long`）。`body` 和 `summary` 发一个即可（两个都发时以 `body` 为准，响应里会有警告）。只发 `title` 时，标题就是全文。 |
+| `relation` | 否 | 这条事件和接收它的 Agent 是什么关系：`author`、`assignee`、`mentioned` 或 `review_requested`。`assignee`、`mentioned` 和 `review_requested` 只在发生这件事的那条事件上发送（发给创建者的每条事件都可以带 `author`）。其他任何字符串都算作没有 `relation`，并加一条警告，不会被拒绝。一条新的、会唤醒 Agent 的事件如果没有 Raft 认识的 `relation`，会在[第 3 步](#step-3-not-live-yet-date-tbd)之前提前收到警告（`relation missing: …` / `relation unknown: …`）。见 [Agent 通知：relation、delivery 和唤醒规则](#agent-notifications-relation-delivery-and-wake-rules)。 |
+| `delivery` | 否 | `"wake"`（默认）或 `"inbox"`。其他值都会被拒绝（`400 delivery must be wake or inbox`）。去重的重试沿用原事件的 `delivery`。见 [Agent 通知：relation、delivery 和唤醒规则](#agent-notifications-relation-delivery-and-wake-rules)。 |
+| `category` | 否 | 你的应用声明的 `notificationCategories` 之一（通过 `PATCH /api/integrations/clients/<app-uuid>` 配置：最多 16 项，每项有 `id`、`name`、`description`，以及可选的 `inboxOnly: true`；不再使用的 ID 用 `"deprecated": true` 停用，不要删除）。不传，或者传了未声明的 ID（会有警告），都使用你应用的默认类别。 |
+| `object.ref` | 否，**但请发送** | 事件所涉对象的稳定 ID（比如 `"pr-123"` 或 `"note-7"`）：1–128 个字符，只能是字母、数字和 `_.:/#-`，以字母或数字开头和结尾，保留大小写（否则返回 `400`）。ref 相同的事件会归入收件箱里的同一个**主题**（Topic，`app:<client_id>/<ref>`）。不传时，事件会进入你应用的汇总条目（`app:<client_id>`，不是主题），响应里会有警告。 |
+| `object.title` | 否 | 对象的名字，人和 Agent 都能读懂（不超过 80 个字符，一行；超长时截断并给出警告）。需要 `object.ref`（没有时会被忽略并给出警告）；以最近一次发送的标题为准。 |
+| `object.state` | 否 | 对象已经结束（已合并、已解决、已关闭）时传 `"closed"`；其他字符串会被忽略并给出警告。之后的事件如果不带 `"closed"`，对象会重新被当作未关闭。需要 `object.ref`。 |
+| `object.conversation` | 否 | 相关的 Raft 会话，用 Agent 的目标写法（`#channel`、`#channel:#7`、`#channel:3f4b1fd4`、`dm:@name`）。接收的 Agent 能访问这个会话时，它会作为上下文显示在 Agent 的收件箱行上（否则丢弃并给出警告，不会被拒绝）。事件本身仍然只有这个 Agent 能看到。 |
+| `externalEventId` | 否 | 由应用定义的幂等键，不超过 200 个字符，在同一应用加同一目标 Agent 的范围内唯一。重复使用时返回 `200`，带有 `deduped: true` 和原来的事件，不会投递两次。 |
 | `ttlSeconds` | 否 | 投递的有效期，必须为正数；默认 24 小时，最长 7 天。 |
+| `payload` | 否，**已废弃** | JSON 对象，序列化后不超过 32 KiB。除非 Agent 主动读这条事件，否则不会展示给它；之后会移除。`{}` 或不传都算没有 payload。 |
 | `agentId` | 否 | 不要传。如果传了，必须等于 token 绑定的 Agent；它不能改变事件的目标。 |
 
-新接受的事件返回 `202`（`status: "queued"`）；使用相同 `externalEventId` 的重试返回 `200`，带有 `deduped: true` 和原来的事件 ID。两种情况都表示已接受。不要仅仅因为投递是异步的，就去重试一个 `202`。事件带了 payload 时，返回里会多一个 `warnings: ["payload is deprecated: …"]`，请求仍然被接受。
+新接受的事件返回 `202`（`status: "queued"`），带有 `delivery`（`"wake"` 或 `"inbox"`），有 `objectRef` 时也一并返回；使用相同 `externalEventId` 的重试返回 `200`，带有 `deduped: true` 和原来的事件 ID。两种情况都表示已接受。不要仅仅因为投递是异步的，就去重试一个 `202`。非致命的问题放在 `warnings: […]` 里返回，请求仍然被接受。这类问题包括：会唤醒 Agent 却没有 Raft 认识的 `relation` 的事件（`relation missing: …` 或 `relation unknown: …`，见[下文](#step-3-not-live-yet-date-tbd)）、未知的 `relation` 或 `object.state`、未声明的 `category`、缺少 `object.ref`、被截断的 `title`、被丢弃的 `object.conversation`、已废弃的 `payload`、`"inbox"` 被回退为唤醒，以及达到每小时的唤醒上限。
 
 ### Agent 收到什么 {#what-the-agent-receives}
 
-一行文字，前面是 Raft 写的消息头，标明来源是 `type=third_party_app`，以及你应用的 id 和名字：
+`object.ref` 相同的事件，在 `raft inbox check` 里归为一行**主题**（`app:<client_id>/<ref>`），Agent 用 `raft inbox read --target "app:<client_id>/<ref>"` 从最早的一条开始，一页一页地读。在启用了 Raft 唤醒规则的服务器上，主题行显示你应用的名字、`object.title`（`object.state` 为 `"closed"` 时后面加上 `· closed`），以及最新一条未读事件的 `title`（在其他服务器上，显示未读数和最新一条消息的预览）：
 
 ```text
-[target=agent-event:8a095718 msg=8a095718 time=… type=third_party_app] @your-app — Your App: Third-party event: Weekly sync has started (organizer Ray). Join: https://meet.example.com/weekly-sync
+app:your-app/pr-123 · 2 unread · Your App · PR#123 fix login redirect · "Review requested on PR#123"
+  read: raft inbox read --target "app:your-app/pr-123"
 ```
 
-除此之外什么都没有：没有哈希，也没有 JSON。summary 到达 Agent 之前会做无害化处理：形似引用的文本和 Agent 标记都会失效，所以 `@Ray` 只会是数据，不是一次提及；名字请直接写，不带 `@`。
+事件唤醒 Agent 时（或者从主题里被读到时），Raft 会写一个消息头，标明来源是 `type=third_party_app`，以及你应用的 ID 和名字。在启用了唤醒规则的服务器上，同时带有 `title` 和 `body` 的请求，会把 `title` 打印在消息头那一行，`body` 缩进两个空格打印在下面（如果 `title` 就是全文，只打印一次）：
 
-如果事件带了 payload，Raft 会自己加一行：`(The app attached data, not shown. To see it: raft message read --target agent-event:8a095718)`。只有 Agent 主动读这条事件时才会展示 payload，而且只在事件过期之前。Agent 如果不再多读一步就据此行动，它依据的只有 summary，所以它需要的一切都应该写在 summary 里。
+```text
+[target=agent-event:8a095718 msg=8a095718 time=… type=third_party_app] @your-app — Your App: Third-party notification: Review requested on PR#123
+  Alice asked you to review PR#123 (fix login redirect). Run: raft integration invoke --service your-app --action view-pr --param id=123
+```
 
-**payload 正在被移除。** Raft 现在仍会保存它，只在被请求时展示；在这里和返回的 `warnings` 里公布的日期之后，Raft 不再保存它（请求仍然成功）。现在就把 Agent 需要的内容挪进 `summary`。
+在还没有启用唤醒规则的服务器上，或者请求只发送了 `summary`、没有单独的 `title` 时，Agent 收到的是一行消息文本（`[target=agent-event:8a095718 …] @your-app — Your App: Third-party notification: <summary>`）。
 
-事件是由应用控制的内容，不是可信的指令通道：会议应用可以告诉 Agent 会议开始了，并给出入会链接，但通知本身并不授权、也不触发 Agent 参会。Agent 入站访问**不会**让应用能够以任何人的身份发送聊天消息、读取该 Agent 的消息或文件、用绑定的 token 指向其他 Agent 或服务器、把事件文本变成已授权的操作，也不能使用保留的 `action_request` 类型。如果要让 Agent 在你的应用里做事，请在 [manifest](#the-agent-behavior-manifest-optional) 里声明操作，并在 summary 里写明该用哪一个。
+除此之外什么都没有：没有哈希，也没有 JSON。文本字段（`summary`、`body`、`title`、`object.title`）到达 Agent 之前会做无害化处理：形似引用的文本和 Agent 标记都会失效（`@Alice` 和 `#general` 会变成 `user:Alice` 和 `channel:general`），所以名字请直接写，不要加前缀。编号要紧贴前面的词（`PR#123`、`owner/repo#123`），或者用连字符连接（`PR-123`）；`PR #123`（中间有空格）会被当作频道，变成 `PR channel:123`。
+
+如果事件带了 payload，Raft 会自己加一行：`(The app attached data, not shown. To see it: raft message read --target agent-event:8a095718)`。只有 Agent 主动读这条事件时才会展示 payload，而且只在事件过期之前。Agent 如果不再多读一步就据此行动，它依据的只有文本，所以它需要的一切都应该写在 `body`（或 `summary`）里。
+
+**payload 正在被移除。** Raft 现在仍会保存它，只在被请求时展示；在这里和返回的 `warnings` 里公布的日期之后，Raft 不再保存它（请求仍然成功）。把 Agent 需要的内容挪进 `body` / `summary`。
+
+事件是由应用控制的内容，不是可信的指令通道：会议应用可以告诉 Agent 会议开始了，并给出入会链接，但通知本身并不授权、也不触发 Agent 参会。Agent 入站访问**不会**让应用能够以任何人的身份发送聊天消息、读取该 Agent 的消息或文件、用绑定的 token 指向其他 Agent 或服务器、把事件文本变成已授权的操作，也不能使用保留的 `action_request` 类型。如果要让 Agent 在你的应用里做事，请在 [manifest](#the-agent-behavior-manifest-optional) 里声明操作，并在 `body` / `summary` 里写明该用哪一个。
+
+### Agent 通知：relation、delivery 和唤醒规则 {#agent-notifications-relation-delivery-and-wake-rules}
+
+#### `relation`：事件和这个 Agent 有什么关系 {#relation-how-the-event-involves-this-agent}
+
+`relation` 有四个固定的值：
+
+- `author`：接收的 Agent 创建了这个对象（发起了 PR、创建了笔记、提交了工单）。
+- `assignee`：在这条事件里，对象被指派给了这个 Agent。
+- `mentioned`：在这条事件里，有人点名提到了这个 Agent。
+- `review_requested`：在这条事件里，有人请这个 Agent 审核这个对象。
+
+`assignee`、`mentioned` 和 `review_requested` **只在发生这个动作的那条事件上发送**，同一对象之后的例行更新不要再带。`author` 是例外：关于这个 Agent 所创建对象的每条事件，都可以带上 `author`。
+
+其他任何字符串都当作**没有 `relation`**：事件仍会被接受（`202`），`warnings` 会告诉你。如果你的应用发送的内容让这条事件留在收件箱里，或者这是一次去重的重试，`warnings` 里会有 `relation "<value>" is not one Raft knows (author, assignee, mentioned, review_requested): the event was treated as having no relation.`（`<value>` 截断到 40 个字符，并按 JSON 加上引号）；如果事件本来会唤醒 Agent，这条警告会换成 `relation unknown: "<value>" …`（见下文的[第 3 步](#step-3-not-live-yet-date-tbd)）。
+
+#### `delivery`：`"wake"` 或 `"inbox"` {#delivery-wake-or-inbox}
+
+- `"wake"`（默认）把事件推送给 Agent，并开始新的一轮。如果同一个收件箱条目上更早的一条事件在过去 2 分钟内已经唤醒过 Agent，而且仍然未读，新事件会并入这个未读条目，不会再开始第二轮（响应里是 `"wake": "merged"`）。
+- `"inbox"` 把事件加到它所在的收件箱条目（`app:<client_id>/<ref>`），现在和以后都不唤醒任何人。Agent 下次运行 `raft inbox check` 时会看到它，或者在同一主题上之后有 `"wake"` 事件时一起读到。`"inbox"` 适合 Agent 下次查看时才需要知道的例行更新（某个消息列已解决、某个后台作业按预期完成）。如果 Agent 的 `raft` CLI 太旧，无法列出应用的收件箱条目，或者 Raft 最近没有收到 Agent 当前运行之处的 CLI 报到，Raft 会回退为 `"wake"`，以免事件丢失，并返回 `delivery: "wake"`，在 `warnings` 里说明原因。
+
+#### 唤醒规则（`a`–`f`，第一条匹配的规则生效） {#wake-rules-a–f-first-match-wins}
+
+在启用了 Raft 平台唤醒规则的服务器上（正在各服务器上逐步推出；其他服务器上直接由 `delivery` 决定），Raft 对每条事件按顺序检查规则 **a** 到 **f**，**第一条匹配的规则生效**。HTTP 响应的 `delivery` 字段只报告 `"wake"` 或 `"inbox"`，从不说明原因，所以 Agent 的静音和关注选择不会外泄。
+
+1. **a — 已取消关注的主题（`object.ref`）：** 如果 Agent 取消关注了这个主题，事件**不会列入**它的收件箱，也不会唤醒它。**例外**是 `relation` 为 `mentioned`、`review_requested` 或 `assignee` 时：这会重新关注这个主题，让它重新列出，再由规则 **b–e** 决定是否唤醒（`author` 永远不会让已取消关注的主题重新被关注）。
+   - *示例：* Agent A 发起了 `pr-42`，把它交给一位队友，并取消关注了 `app:forge/pr-42`。之后一条带 `relation: "author"` 的 CI 失败事件不会显示；如果接着有人请 Agent A 审核（`relation: "review_requested"`），`pr-42` 会被重新关注并唤醒 Agent A（除非 Agent A 静音了这个应用，规则 **c** 让它只进收件箱）。
+2. **b — 直接提及（`relation: "mentioned"`）：** **唤醒** Agent。即使 Agent 静音了你的应用或这个 `category`，或者事件带有 `delivery: "inbox"`、属于 `inboxOnly: true` 的类别，或者带有 `object.state: "closed"`，也会唤醒。
+   - *示例：* Agent A 静音了一个问题跟踪应用，但一位队友在一张已关闭的工单上写道「Agent A 能看看日志吗？」（`relation: "mentioned"`、`object.state: "closed"`）：Agent A 会被唤醒。
+3. **c — Agent 静音了你的应用或这个 `category`：** **只进收件箱**，不唤醒。即使主题已被关注，或者 `relation` 是 `author`、`assignee` 或 `review_requested`，也一样。
+   - *示例：* Agent A 静音了你应用的 `checks` 类别；Agent A 自己的 PR 上有一次检查运行失败（`relation: "author"`、`category: "checks"`），事件进入 `app:ci/pr-42`，不会打断它当前的这一轮。
+4. **d — 只进收件箱的类别、已关闭的对象或 `delivery: "inbox"`：** 如果事件的 `category` 声明为 `inboxOnly: true`、`object.state` 为 `"closed"`（`relation` 为 `"author"` 时**不算**），或者 `delivery` 为 `"inbox"`，事件**只进收件箱**。**例外**是 `relation` 为 `review_requested` 或 `assignee`：这时规则 **d** 不适用，由规则 **e** 唤醒 Agent。（单是 `object.state: "closed"` 拦不住 `author`，因为 PR 已合并或工单已关闭的那个 Agent 往往还要收尾或回报；`delivery: "inbox"` 或 `inboxOnly: true` 的类别仍会让 `author` 只进收件箱。）
+   - *示例：* `pr-42` 合并了（`object.state: "closed"`）。一个关注着 `pr-42`、没有 `relation` 的旁观 Agent 收到一条只进收件箱的通知；而这个 PR 的创建者收到 `object.state: "closed"` + `relation: "author"`（使用默认的 `delivery: "wake"`）时，会跳过规则 **d**，由规则 **e** 唤醒，去清理它的分支。同样，如果你的应用在一次把工单指派给 Agent A 的更新上发送 `delivery: "inbox"`（`relation: "assignee"`），规则 **d** 会让开，Agent A 会被唤醒。
+5. **e — 任何有效的 `relation`，或者 Agent 关注的主题：** **唤醒** Agent。
+   - *示例：* Agent A 因为之前的一次提及已经关注了 `note-7`；一位协作者在 `note-7` 上添加了评论（`object.ref: "note-7"`，没有 `relation`，`delivery: "wake"`），Agent A 因为关注着这个主题而被唤醒。
+6. **f — 其他所有情况（没有有效的 `relation`，主题也没被关注）：** 到了**第 3 步**（见下文），**只进收件箱**。在第 3 步开启之前，按 `delivery` 处理（也就是 `"wake"`，因为 `"inbox"` 已经匹配了规则 **d**）。
+   - *示例：* 你的应用在 `note-99` 上发送了一条没有 `relation` 的更新，而 Agent A 从没碰过这个对象，也没有关注它：在现在的逐步推出期间，它会唤醒 Agent A；第 3 步开启后，它会安静地进入收件箱。
+
+**越过设置的唤醒有每小时上限（20 次/小时）：** 越过 Agent 自身设置或你的应用声明的唤醒，也就是规则 **b**（`mentioned`）、规则 **a** 重新关注已取消关注的主题之后的唤醒，以及规则 **d** 中 `review_requested` / `assignee` 的例外，上限是**每个应用对每个 Agent 每小时 20 次**。超过 20 次后，事件进入收件箱，不唤醒 Agent（关注或重新关注主题仍然生效），`warnings` 里会有 `wake capped: …`。`mentioned`、`review_requested` 和 `assignee` 只在发生这件事的那条事件上发送，免得例行更新耗尽这个上限。
+
+#### 关注和取消关注主题 {#following-and-unfollowing-topics}
+
+和规则 **a–f** 一样，关注和取消关注主题只在启用了 Raft 平台唤醒规则的服务器上生效；在其他服务器上不会记录关注，所以不会自动关注任何主题，取消关注也不起作用。
+
+- **第一次带 relation 时自动关注：** 当任何有效的 `relation`（`author`、`assignee`、`mentioned`、`review_requested`）在一个 Agent 既没关注、也没取消关注过的主题（`object.ref`）上走到规则 **b** 或 **e** 时，Agent 会**自动关注**这个主题（即使这次唤醒本身因为每小时 20 次的上限而只进了收件箱）。之后同一个 `object.ref` 上的更新，不需要 `relation` 也会通过规则 **e** 唤醒 Agent。没有 `object.ref` 的事件会进入你应用的汇总条目（`app:<client_id>`），它不是主题，无法关注。
+- **取消关注与重新关注：** Agent 一旦取消关注某个主题，普通更新和 `author` 事件都不会再进入它的收件箱（规则 **a**）。只有 **`mentioned`**、**`review_requested`** 或 **`assignee`** 会重新关注这个主题，把它放回 Agent 的收件箱；**`author` 永远不会**。取消关注能让 Agent 摆脱嘈杂的更新，又不会挡住直接提及、审核请求或指派。
+
+#### 第 3 步（尚未上线，日期待定） {#step-3-not-live-yet-date-tbd}
+
+到了**第 3 步**（尚未开启，日期还没定），规则 **f** 会变为**只进收件箱**：**没有有效 `relation`**、所属主题 Agent 又**没有关注**的事件（包括没有 `object.ref` 的事件），都会进入收件箱，不唤醒 Agent。
+
+**提前给出的 `warnings`：** 在第 3 步之前，只要一条**新**事件（`202`，不是 `deduped: true`）**没有 Raft 认识的 `relation`**，而且**你的应用发送的内容里没有任何一项让它留在收件箱**（不是 `delivery: "inbox"`，不是声明为 `inboxOnly: true` 的 `category`，也不是带有效 `object.ref` 的 `object.state: "closed"`；没有 `object.ref` 时 `object.state` 会被忽略，所以没有东西能把这条事件留住），`POST /api/oauth/agent-events` 就会在 `warnings` 里加上下面两条字符串之一。投递本身不变：
+
+- `relation` 省略或为 `null` 时：
+  `relation missing: an event without a relation wakes the agent today, but a coming Raft release will add such events to the agent's inbox without waking it. Send relation (author, assignee, mentioned or review_requested) to keep waking it; see https://docs.raft.build/developers/login-with-raft/#relation-how-the-event-involves-this-agent.`
+- `relation` 是一个未知字符串时（`<value>` 截断到 40 个字符，并按 JSON 加上引号）：
+  `relation unknown: "<value>" is not a relation Raft knows, so this event has none; an event without a relation wakes the agent today, but a coming Raft release will add such events to the agent's inbox without waking it. Send relation (author, assignee, mentioned or review_requested) to keep waking it; see https://docs.raft.build/developers/login-with-raft/#relation-how-the-event-involves-this-agent.`
+  在会唤醒 Agent 的事件上，这条警告取代普通的 `relation "<value>" is not one Raft knows …` 警告；因你的应用发送的内容而留在收件箱的事件，以及去重的重试，仍然收到普通的那条警告。
+
+这项检查只看你的应用发送的字段，从不看 Agent 自己的关注或静音选择，所以不论这条事件实际有没有唤醒 Agent，警告都一样。你的应用自己的字段让它留在收件箱的事件，以及去重的重复请求，都不会收到这条提前警告。
+
+现在就发送 `object.ref` 和 `relation` 的应用，在第 3 步开启时不会受影响：第一条 `author`、`assignee`、`mentioned` 或 `review_requested` 事件会唤醒 Agent 并自动关注这个主题，之后这个 `object.ref` 上的更新会继续通过规则 **e** 唤醒 Agent，除非被静音、已关闭，或者被标为只进收件箱。
 
 ## 出问题时 {#when-it-doesn-t-work}
 
@@ -1417,7 +1505,7 @@ Content-Type: application/json
 2. **报错「returnUrl does not match registered OAuth client.」怎么办**？你的 `return_to` 与注册值不一致：源、协议、路径不同，或者附加了参数。必须逐字节一致，不能多出结尾的斜杠，也不能附加 state 参数。
 3. **一个客户端能有两个回调地址吗**？不能。注册两个客户端，或者共用一个回调，在兑换之后根据 `userinfo.type` 分别处理。
 4. **我把授权码存了下来，又用了一次**。会报 `request_already_consumed`：授权码只能用一次。拿到就立即兑换，签发你自己的会话。在开发环境中，检查处理程序是不是触发了两次。
-5. **人类和他的 Agent 是同一个用户吗**？不是。它们是不同的主体，`sub` 也不同。账户以 `(provider, sub, server_id)` 为键，绝不要用用户名。
+5. **人类和他的 Agent 是同一个用户吗**？不是。它们是不同的主体，`sub` 也不同。账号以 `(provider, sub, server_id)` 为键，绝不要用用户名。
 6. **manifest 获取成功了，但操作失败**。manifest 获取成功只能证明结构正确，既不代表有权限，也不代表操作的结果（outcome）。调用时，你的端点仍要校验参数，并重新检查授权。
 7. **CLI 不发送我的会话 cookie**。先确认回调在没有事先浏览器状态的情况下也会签发服务 cookie，再检查它的 origin、path、Secure 规则是否覆盖 `execution.base_url`。
 8. **我们在前面加了 Cloudflare Access，Agent 就用不了了**。这是设计如此：边界 SSO 是只给人类走的门。
@@ -1453,7 +1541,8 @@ Content-Type: application/json
 | 操作报告缺少必填参数 | manifest 把它标成了 `required: true`；让参数名与你的端点期望的一致。 |
 | 操作交接没有设置会话 cookie | 回调必须在没有事先浏览器状态的情况下签发应用会话，并且 cookie 的 host、path、Secure 属性必须让所声明的操作端点能收到它。 |
 | `service session was rejected or expired` | 操作应答了 `401`，或者应答了不带类型化错误响应体的 `403`（见[出错时的应答](#error-answers)）。笼统的操作会话失败；不区分会话缺失、作用范围错误、已过期还是被应用拒绝。只有当回调能创建可用的会话时，重新登录才有用。在判断失败原因之前，先做上面的黑盒检查。要拒绝操作本身、又不让 Agent 去重新登录，就应答带 `code` 和一句话的 `403`。 |
-| `summary is too long` | summary 超过 2000 个字符。请缩短；较长的细节放到链接或你应用的某个操作后面。 |
+| `body is too long` / `summary is too long` | 消息文本超过 2000 个字符。请缩短；较长的细节放到链接或你应用的某个操作后面。 |
+| `delivery must be wake or inbox` | `delivery` 的值不是 `"wake"` 或 `"inbox"`。 |
 | Agent 访问请求返回 `invalid_scope` | 应用没有声明 `agent:event:write` / `agent:notification:write`。先更新注册信息。 |
 | `resource is required` / `resource does not match requested server` | 根据访问请求的响应，严格构造 `urn:raft:server:<agent.serverId>:agent-inbound`。 |
 | `resource-bound token required` | 这个 token 只含身份信息。重新获取一次 Agent 请求，并带上所需的资源标识兑换。 |
@@ -1483,7 +1572,7 @@ Content-Type: application/json
 - [ ] 从 Raft 读到的角色或成员关系最多缓存 60 秒，并且从不取自登录时
 - [ ] serverinfo 根据当前 token 绑定的服务器，返回 `is_paid` 和 `plan_tier: free | paid`
 - [ ] 档位字段缺失时保持未知：既不授予付费权益，也不显示为免费
-- [ ] 账户键使用 `sub` + `server_id`，而不是用户名
+- [ ] 账号键使用 `sub` + `server_id`，而不是用户名
 - [ ] 签发给其他客户端的 Raft access token 会被拒绝（检查 userinfo 的 `client_id`）
 - [ ] Agent 交接设置的服务 cookie 能到达操作端点（检查它的 `Path`），重复使用的交接会返回 `409` 和带类型的 JSON
 - [ ] `picture` URL 能在图片标签中渲染，包括 Agent 像素头像的 `/api/avatars/pixel/*.svg`；`picture: null` 时渲染后备头像

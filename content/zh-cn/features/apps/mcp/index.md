@@ -12,7 +12,7 @@ MCP 应用把远程 [MCP](https://modelcontextprotocol.io) 服务器（比如 No
 ## 应用及其连接 {#the-app-and-its-connections}
 
 - **应用** 就是这个 MCP 服务器。在左侧栏打开 **应用**（手机上打开服务器菜单，选择 **应用**）。Notion、Linear 等由 Raft 维护的 MCP 应用，由所有者和管理员从 **发现** 添加。要连接你自己的服务器，选择 **添加应用** → **添加自定义 MCP 应用**，再输入它的公网 `https` 地址；这个服务器必须使用 Streamable HTTP。添加好的 MCP 应用显示在 **你的** 下。
-- **连接** 是应用调用服务器时使用的账户或 API 密钥，例如「团队 Notion」。一个应用可以有多个连接。
+- **连接** 是应用调用服务器时使用的账号或 API 密钥，例如「团队 Notion」。一个应用可以有多个连接。
 - **服务器默认连接** 是未单独指定连接的 Agent 所使用的连接。
 
 Raft 代替你的 Agent 发起调用。登录信息和 API 密钥都留在 Raft，Agent 永远看不到。
