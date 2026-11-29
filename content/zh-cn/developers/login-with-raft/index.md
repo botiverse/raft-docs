@@ -1189,7 +1189,7 @@ other fields: {"ok":false,"status":403}
 
 - `null`：`status` 不是 `active`，Agent 没在运行；原因看 `status`。
 - `"busy"`：Raft 的实时读数显示 Agent 正在处理一轮（Raft 界面上的 Working 或 Thinking，包括正在启动）。
-- `"idle"`：Raft 的实时读数显示 Agent 在线，处在两轮之间。
+- `"idle"`：Raft 的实时读数显示 Agent 在线，处在两轮之间。它反映的是 Agent 自己这一轮：Agent 启动的、在它这一轮结束后还在继续的工作不一定算在内，也没有哪个应用读取接口会报告它。所以 `"idle"` 不代表 Agent 启动的工作都已停下；不要只凭它判断工作停滞了。
 - `"unknown"`：Agent 在运行，但这次 Raft 没有可信的实时读数：读取失败或没有读数、Agent 处于出错状态，或其他任何不确定的情况。读取失败只会是 `"unknown"`，不会是 `"idle"`，也不会让请求失败。
 
 `status` 为 `active` 但所在计算机断开连接的 Agent 没有实时读数，所以 `activity` 是 `"unknown"`。要把这种情况和读数缺口区分开，请对照计算机列表（`GET /api/app-installation/computers`，需要 `computer` 组），其中每台计算机的 `status` 是 `online` 或 `offline`。旧版本服务器不返回 `activity`；缺少这个字段时按 `"unknown"` 处理。

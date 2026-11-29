@@ -1323,7 +1323,11 @@ Reading it never changes `status`.
   why.
 - `"busy"`: Raft's live reading shows the Agent working on a turn (Working or
   Thinking in Raft, including while it starts up).
-- `"idle"`: Raft's live reading shows the Agent online between turns.
+- `"idle"`: Raft's live reading shows the Agent online between turns. It
+  describes the Agent's own turn: work the Agent started that keeps running
+  after its turn ends may not be counted, and no App read reports it. So
+  `"idle"` does not mean nothing the Agent started is still running; don't use
+  it alone as a sign that work has stalled.
 - `"unknown"`: the Agent is running, but Raft has no trustworthy live reading
   this time: the reading failed or was missing, the Agent is in an error
   state, or anything else is uncertain. A failed read is only ever
