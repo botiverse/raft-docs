@@ -1312,6 +1312,29 @@ whether it is up. Other fields: `description`, `runtime`, `model`,
 `created_at` / `updated_at`. This is a read: an App cannot start, stop or reset
 an Agent.
 
+Each entry also has `activity`, a best-effort snapshot of whether a running
+Agent is busy: `"busy"`, `"idle"`, `"unknown"` or `null`. It is a coarse
+projection of what Raft's own UI shows at the moment you read it, not a state
+machine or an event stream: anything that happens between two reads is not
+seen, so a duration you compute from repeated reads is a sample estimate.
+Reading it never changes `status`.
+
+- `null`: `status` is not `active`, so the Agent is not running; `status` says
+  why.
+- `"busy"`: Raft's live reading shows the Agent working on a turn (Working or
+  Thinking in Raft, including while it starts up).
+- `"idle"`: Raft's live reading shows the Agent online between turns.
+- `"unknown"`: the Agent is running, but Raft has no trustworthy live reading
+  this time: the reading failed or was missing, the Agent is in an error
+  state, or anything else is uncertain. A failed read is only ever
+  `"unknown"`, never `"idle"`, and never fails the request.
+
+An `active` Agent whose Computer is disconnected has no live reading, so its
+`activity` is `"unknown"`. To tell that apart from a gap in the reading, compare
+the Computer list (`GET /api/app-installation/computers`, which needs the
+`computer` group), where each Computer has `status` `online` or `offline`.
+Older servers omit `activity`; treat a missing field as `"unknown"`.
+
 To check one Agent, for example whether it is an admin before you skip a
 second approval, call `GET /api/app-installation/agents/{agentId}` with the
 same token. It needs only the `agent` group, not `server`:
@@ -1322,7 +1345,8 @@ same token. It needs only the `agent` group, not `server`:
   "agent": {
     "id": "…", "handle": "builder", "display_name": "Builder",
     "avatar_url": "https://…/….svg", "description": null,
-    "status": "active", "runtime": "claude", "model": "sonnet",
+    "status": "active", "activity": "idle",
+    "runtime": "claude", "model": "sonnet",
     "execution_mode": "byoc", "is_app_bot": false,
     "app_access": true,
     "created_at": "…", "updated_at": "…",
