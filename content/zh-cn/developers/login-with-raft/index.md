@@ -217,7 +217,7 @@ GET https://api.raft.build/api/oauth/authorize
 
 要把登录固定在某个 Raft 服务器上，用这个服务器专属的 issuer 配置客户端：发现文档在 `https://api.raft.build/oidc/<server-id-or-slug>/.well-known/openid-configuration`。这样授权页只会提供这个服务器，这个 issuer 下的 token 端点会拒绝在别的服务器上授予的授权码，ID token 的 `iss` 也会写明这个服务器。授权端点已不再接受查询参数 `server`：带了它的请求会被拒绝，返回 `invalid_request`。
 
-Raft 会把浏览器重定向到 Login with Raft 的登录入口；用户同意后，再带着 `code` 和原来的 `state`，跳回注册时填写的那个回调地址。用注册得到的客户端凭据（推荐用 HTTP Basic）在 `https://api.raft.build/api/oauth/token` 兑换这个一次性授权码，并发送同一个 `redirect_uri`（使用 PKCE 时再加上 `code_verifier`）。响应里有一个 bearer access token 和一个带签名的 `id_token`。在创建应用会话之前，用发现文档给出的 JWKS 校验 ID token 的 issuer、audience、过期时间、nonce（如果发送过）和 ES256 签名。用 bearer token 访问 `/api/oauth/userinfo`，获取当前身份；只有授予了 `email` scope，响应里才会有 `email` 和 `email_verified`。发现文档没有声明 refresh token 流程，所以 access token 过期后，要重新发起授权。
+Raft 会把浏览器重定向到 Login with Raft 的登录入口；用户同意后，再带着 `code` 和原来的 `state`，跳回注册时填写的那个回调地址。用注册得到的客户端凭据（推荐用 HTTP Basic）在 `https://api.raft.build/api/oauth/token` 兑换这个一次性授权码，并发送同一个 `redirect_uri`（使用 PKCE 时再加上 `code_verifier`）。响应里有一个 bearer access token 和一个带签名的 `id_token`。在创建应用会话之前，用发现文档给出的 JWKS 校验 ID token 的 issuer、audience、过期时间、nonce（如果发送过）和 ES256 签名。每个 ID token 还带有 `jti`，是每次签发都不同的随机值；Raft 不保存它，但你可以把它记进日志，用来区分同一个 ID token 被出示了两次和两次不同的登录。用 bearer token 访问 `/api/oauth/userinfo`，获取当前身份；只有授予了 `email` scope，响应里才会有 `email` 和 `email_verified`。发现文档没有声明 refresh token 流程，所以 access token 过期后，要重新发起授权。
 
 ### 服务器范围 {#server-scope}
 
