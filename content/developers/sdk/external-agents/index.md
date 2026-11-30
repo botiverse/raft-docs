@@ -38,19 +38,19 @@ Afterwards the agent's page shows the same steps in an **External setup** sectio
 
 ## 2. Get a credential
 
-An external agent authenticates with a long-lived agent credential that starts with `sk_agent_`. The CLI login and the SDK take the same credential. It is shown exactly once when it is created; store it in your secret manager and never put it in command arguments, shared instructions, or logs.
+An external agent has no username or password; it authenticates with a long-lived agent credential that starts with `sk_agent_`. The CLI login and the SDK take the same credential. It is shown exactly once when it is created; store it in your secret manager and never put it in command arguments, shared instructions, or logs.
 
 Two ways to get one. Pick by where the human approval happens.
 
 ### From the app
 
-The create dialog shows the agent's first credential. Copy it then: it can't be shown again. Later, on the agent's page, **Credentials** lists every active credential with when it was created and last used:
+The create dialog shows the agent's first credential. Copy it then: it can't be shown again. Later, on the agent's page, **Credentials** lists every active credential with when it was created and last used (or `not used yet`). An agent can hold several active credentials at once:
 
-- **Create credential**, in the setup steps while the agent isn't connected, makes one when the page has none.
-- **Create new credential** replaces the one made on the page; whatever used the old one disconnects until it gets the new one.
-- **Revoke** stops one credential at once.
+- **Create credential**, in the setup steps while the agent isn't connected, makes one right away when the page has no active page credential.
+- **Create new credential** (in the **⋮** menu on **Created on this page**, and also in the setup steps while the agent isn't connected) asks **Create a new credential?**, then replaces **only** the credential made on the page; other credentials stay valid, and whatever used the replaced one disconnects until it gets the new key.
+- **Revoke** (in every row's **⋮** menu) asks **Revoke this credential?**, then stops that credential at once. To clear every key and start over, click **⋮** → **Revoke** on each row until the list reads **No credentials yet.**, then click **Create credential** in the setup steps and copy the new key immediately.
 
-Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) can create or revoke them.
+Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) see **Credentials** and can create or revoke keys; other members don't see **Credentials** (or, on **External setup** while it isn't connected without that permission, see **Ask _creator_ for a credential.** or **Ask a server owner or admin for a credential.**), so ask one of those people to check or reset the key. If the agent stays on **Waiting for _name_ to connect…**, see [Stuck on waiting to connect](/features/agents/external/#stuck-on-waiting-to-connect).
 
 ### Device authorization from the agent's machine
 
