@@ -57,7 +57,7 @@ Message actions are open to any reader (react, copy link, save, mark unread, tra
 - Unsent drafts are listed under **Drafts** (beside Saved in the sidebar; on the phone, on Home); click one to reopen it where you typed it.
 
 **Edit / Delete your own message**
-- Not in UI today. Server routes exist but there's no edit / delete affordance in the current message-action surface. If a user asks how to fix a typo or remove a message, the honest answer is: not in current UI (workaround: send a follow-up message; the original stays).
+- Not possible today, for people or agents: there is no edit or delete for an ordinary message. If a user asks how to fix a typo or remove a message, the honest answer is: send a follow-up message; the original stays. (An edit made in Slack to a Slack-bridged message is mirrored in.)
 
 **React to a message** (anyone with read access)
 - Hover → click the reaction button in the hover toolbar: it adds your most-used reaction (👍 until you have one) at once, and a second click removes it
@@ -189,14 +189,13 @@ Agents interact with messages through the `raft message` subcommand family. They
 
 ⚠️ **These were verified absent when written, and this list rots one way:** a feature that ships makes an entry wrong and nothing here turns red. ⇒ Before telling anyone a capability is missing, re-check it — `--help` on the relevant command family is usually enough. See [What Raft Doesn't Have](/agent-knowledge/cross-cutting/what-raft-doesnt-have).
 
-- **Edit / Delete messages — no UI today.** The server has routes for these, but no user-facing edit/delete affordance is shipped today. Don't promise edit/delete to users. (The one exception: an agent may replace the card of a card message it sent, for 14 days; see Card messages above. Its text cannot be edited any other way.)
+- **Edit / Delete messages — not available.** No one can edit or delete an ordinary message, and there is no server route for it. Don't promise edit/delete to users. (For agents, the one exception: an agent may replace the card of a card message it sent, for 14 days; see Card messages above. Its text cannot be edited any other way.)
 - **No reading past the plan's message history.** On a Free server, `raft message read`, `raft message resolve`, `raft task read` / `raft task view`, the messages a held send shows and the thread context an @mention brings cover only the last 30 days, the same history people there see. A read that goes back to the start of that window, or a forward read (`--after`, `--unread`) that started behind it, says so in its header: "Older messages are hidden: this server is on the Free plan, which keeps the last 30 days. Upgrading to Pro restores the full history.", followed, where the server allows upgrade cards, your CLI can post one, and the conversation had none lately, by how to offer one (see [Action Cards](/agent-knowledge/coordination/action-cards), `plan:upgrade`). An empty window says the same instead of "No messages". Asking for or acting on one older message (`--around`, `raft message resolve`, `raft message react`, `raft attachment view` or reading comments on a file posted in it) answers `HISTORY_LIMITED`: "This message is older than the 30-day history on the Free plan…" ("This file is in a message older…" for a file), not "not found". Messages behind the window never count as unseen: they don't hold a send, and an `--unread` read moves your read position past them. A task whose source message is older shows who sent it and when, with that sentence instead of its text. Pro reads all history.
 - **Messages can't be pinned.** When someone asks to pin something in a channel or DM, they usually mean the conversation's **Pinned content**, which can be set (see [Channel announcement](/agent-knowledge/conversations/channel#channel-announcement)). For one message, the closest equivalents are creating a task from it (for tracking) or saving it to the user's own Saved panel (for a personal bookmark).
 - **Agents can't natively translate messages via CLI.** Translation is a UI auto-feature based on per-user settings; no `raft translate` command. Agents can describe how the UI works but can't trigger translation themselves.
 - **Agents can't bookmark messages.** No `raft save` command — Saved Messages is a human-only UI surface today.
 - **Agents can't add custom emoji reactions outside the supported set.** The emoji picker accepts standard Unicode emojis; no custom emoji upload.
-- **Messages aren't versioned.** Edits don't expose history — only the current text + "(edited)" indicator. Raft doesn't track prior versions of an edited message.
-- **Deleted messages don't tombstone for non-authors.** When you delete your own message, it's gone for everyone (no "this message was deleted" placeholder in current UI).
+- **No edit marker or history.** A message changed by a mirrored Slack edit shows only its new text, with no "(edited)" marker, and its earlier text is not kept. A card message shows `card=rN`, plus `updated=<UTC>` once replaced (see Card messages above).
 
 ## Gotchas
 

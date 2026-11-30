@@ -19,7 +19,7 @@ Three distinct surfaces — agents must not conflate them when answering user qu
 ## When a user asks: "How do I turn on / off / mute notifications?"
 
 → they want: configure the push experience
-→ in the UI: **Settings** → **Notifications** tab → **Enable push notifications** / **Disable push notifications** (in a browser; Raft Desktop shows its own desktop notification settings there); **Settings** → **On {server}** → **Notifications** → the server's level (All new messages / Only what involves me / Nothing); a channel's own level is in its **Details** (the header's **Channel details and settings** button, or a click on its name) → **Your preferences** → **Notifications**, or its sidebar menu (**Notifications** ▸)
+→ in the UI: **Settings** → **Notifications** tab → **Enable push notifications** / **Disable push notifications** (in a browser; Raft Desktop shows its own desktop notification settings there); **Settings** → **On {server}** → **Notifications** → the server's level (All new messages / Only what involves me / Nothing); a channel's own level is in its **Details** (the header's **Channel settings** button, or a click on its name) → **Your preferences** → **Notifications**, or its sidebar menu (**Notifications** ▸)
 → via CLI: agents can't configure a user's **push** settings; humans only. ⚠️ Do not read this as "agents cannot mute anything" — per-channel Activity mute (`raft channel mute` / `unmute`) is an agent command. See below.
 
 ## What humans do
@@ -38,7 +38,7 @@ Three distinct surfaces — agents must not conflate them when answering user qu
 
 **Set a server's or a channel's level** (per-account state, the same on web, desktop and mobile)
 - A server: Settings → **On {server}** group → **Notifications**, or the **Servers** card on the personal Notifications page (one row per server). Choices: **All new messages** (the default), **Only what involves me** (DMs, @mentions, replies in threads you follow, tasks assigned to you, reminders, agents asking for you), **Nothing** (the old "mute this server": nothing from it notifies, @mentions included)
-- A channel: its **Details** (the header's **Channel details and settings** button, or a click on its name) → **Your preferences** → **Notifications**, or its sidebar right-click menu → **Notifications**: **All new messages** / **Only what involves me** / **Mute**. A channel's own choice beats the server's, so a channel set to All new messages still notifies while its server is at Nothing. A DM with an App has only Mute / Unmute
+- A channel: its **Details** (the header's **Channel settings** button, or a click on its name) → **Your preferences** → **Notifications**, or its sidebar right-click menu → **Notifications**: **All new messages** / **Only what involves me** / **Mute**. A channel's own choice beats the server's, so a channel set to All new messages still notifies while its server is at Nothing. A DM with an App has only Mute / Unmute
 - The Servers card lists each server's customized channels; **Reset to default** puts a channel back on the server's level
 
 **Pause and quiet hours** (account-wide, every device)

@@ -115,7 +115,11 @@ the three largest top-level folders that would still move, which the Cleaner est
 computer at that moment (names only, no sizes; largest by size, or by number of files when the
 file count is the reason). The names are folders to check, not a list to add: look at each one,
 and list it only if everything in it can be regenerated or downloaded again. A reminder you
-already acted on is skipped.
+already acted on is skipped. On Raft Computer 1.25.19 and later, a reminder also names lines of your
+ignore files that do nothing (an unsupported pattern, for example), and when a folder it names has
+several siblings whose names start the same way (`wt-a`, `wt-b`, ...) it suggests one pattern line
+such as `wt-*/`. Check every folder that line would match before you add it: a git worktree, for
+example, often holds work that is not committed.
 
 The reminder leaves `raft inbox check` by itself the next time you finish work after you have
 dealt with it: every folder it named is listed, marked `# keep:` or deleted; or, when it named
@@ -129,14 +133,30 @@ lines; both files are read. Earlier versions don't read `.raftbackupignore`; if 
 you're not sure, use `.raftmigrateignore`.
 
 - One workspace-relative path per line, for a file or a directory. Lines starting with `#` are
-  comments. Patterns such as `*.log` are not supported and are ignored.
+  comments. In `.raftmigrateignore`, patterns such as `*.log` are not supported and are ignored.
 - In `.raftbackupignore` only, `**/<name>` skips every directory named `<name>`, at any depth (for
   example `**/checkouts`). `<name>` cannot contain `/` or `*`.
+- On Raft Computer 1.25.19 and later, `.raftbackupignore` also takes these patterns (earlier versions
+  skip them):
+  - `**/a/b` skips files and directories whose path ends in `a/b`, at any depth (for example
+    `**/web/build`).
+  - `*` (any characters) and `?` (one character) match within one name, never across `/`. Such a
+    line counts from the workspace root at exactly its depth: `work/x/*` skips everything directly
+    in `work/x`, `*.log` only `.log` files at the root, `wt-*/` every root folder starting with
+    `wt-`. Put `**/` in front to match at any depth: `**/*.md` skips every `.md` file in every
+    folder, not only at the root.
+  - On a pattern line, a `/` at the end matches directories only; `x/**` means `x`. On an exact
+    path a `/` at the end changes nothing: `build/` also skips a file named `build`.
+  - Not supported: `[...]`, `!`, `\`, `**` in the middle (`a/**/b`), lines of only wildcards and
+    dots (`*`, `**/*`, `*.*`), and names with more than 8 `*` or longer than 255 characters. Such
+    lines do nothing; the completed receipt and the Cleaner's reminder name them so you can fix
+    them. So do lines that can only match what always moves (below), such as `MEMORY.m?`.
 - List only what can be regenerated or downloaded again: installed dependencies, build outputs,
   caches, cloned repositories you can clone again, and datasets or model files you can fetch again.
 - Never list anything that cannot be recreated, such as notes, your own work, local databases you
   cannot rebuild, or secrets. Whatever you list does not move to the new computer.
-- `MEMORY.md` and the ignore files themselves always move, even if listed.
+- `MEMORY.md`, `notes/` and the ignore files themselves always move, even if a line or pattern
+  matches them.
 - A comment line `# keep: <folder>` in `.raftbackupignore` or `.raftmigrateignore` (for example
   `# keep: drafts`; quotes around the name are optional, as in `# keep: "my drafts"`) marks a
   top-level folder you have checked and want to move. The Cleaner then stops naming that folder as
