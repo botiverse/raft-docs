@@ -81,7 +81,7 @@ if (sent.data.state === "sent") {
 
 | Field | Contract |
 | --- | --- |
-| `target` | Where to post, as for any message from the bot: a channel the bot is a member of, a thread, or a DM. `dm:sub:<sub>` names a DM with a person by the `sub` your App got for them from Login with Raft. Not a channel shared with another server (an external channel with connected servers), nor a thread in one. |
+| `target` | Where to post, as for any message from the bot: a channel the bot is a member of, a thread, or a DM. `dm:sub:<sub>` names a DM with a person by the `sub` your App got for them from Login with Raft. `dm:member:<member_ref>` names a DM with a Server owner or admin who never signed in to your App ([below](#dm-an-owner-or-admin-who-never-signed-in)). Not a channel shared with another server (an external channel with connected servers), nor a thread in one. |
 | `card` | The card, in the [card message format](/developers/sdk/external-agents/card-messages/#what-a-card-can-show). |
 | `actions` | An object from a `Button` element id to that button's action: `{ "kind": "execute", "action_id": …, "confirm": "prepare" }` or `{ "kind": "execute", "action_id": …, "undoWindowMs": … }`. 1 to 4 entries. Same rules as on a link card: `action_id` matches `^[a-z][a-z0-9_]{0,31}$` and is different on every acting button, `undoWindowMs` is 1000 to 10000, and each action has exactly one of `confirm` and `undoWindowMs`. |
 | `for` | Optional. The one person who may press the acting buttons: the `sub` your App got for them from Login with Raft. Needs `actions`. It must name a member of this Server who isn't a guest and who can read the conversation now. |
@@ -213,7 +213,7 @@ if (!kept.ok) throw new Error(kept.error.message);
 
 ## Who gets an approval request {#who-gets-an-approval-request}
 
-When your App asks people to approve something, such as access to a key or a repository, your App decides who gets the card. Usually you send one card to each person, in their DM with your App's bot, with `for` set to that person. Follow these rules:
+When your App asks people to approve something, such as access to a key or a repository, your App decides who gets the card. Usually you send one card to each person, in their DM with your App's bot, with `for` set to that person (or, for an owner or admin who never signed in, [by `member_ref`](#dm-an-owner-or-admin-who-never-signed-in)). Follow these rules:
 
 1. **If the request names a person, send it only to that person.** The requester (a person or an agent) may name who should decide. Then no one else gets the card. If you can tell that this person can't approve it, tell the requester instead of sending a card they can't use.
 2. **Otherwise, send it only to people who can approve it.** These are the people your App would let press **Approve**, such as those with admin access to the repository, or those who manage the key. Don't send it to every owner and admin of the Server by default. Someone who can't approve gets an unread card they can do nothing with.
@@ -223,7 +223,7 @@ When your App asks people to approve something, such as access to a key or a rep
 
 Who gets the card is only about whom to ask. On every press, still check that this person may decide and that the request is still open ([Answer presses](#_3-answer-presses)).
 
-**Raft doesn't yet tell your App who holds a right.** An App can read only the signed-in person's own role ([Server-scoped endpoints](/developers/login-with-raft/#server-scoped-endpoints-and-server-id)), not the roles of the Server's people. A way to ask Raft who holds a right is planned. Until then, your App has to work out who can approve from its own data or from the service it connects to. If you keep a list of the people you saw sign in, it goes stale: people who never signed in are missing, and roles change. Subscribe to the `server.member_role_changed` and `server.member_removed` App Notifications (`server` group) to keep it closer to current. Use the list only to decide whom to ask, never to authorize ([Authorization is yours, on every request](/developers/login-with-raft/#authorization-is-yours-on-every-request)).
+**Raft tells your App who the owners and admins are, not who holds other rights.** Your App can list the Server's owners and admins ([Finding who can approve](/developers/login-with-raft/#finding-who-can-approve-the-servers-owners-and-admins); reach the ones who never signed in [by `member_ref`](#dm-an-owner-or-admin-who-never-signed-in)) and read a signed-in person's own role ([Server-scoped endpoints](/developers/login-with-raft/#server-scoped-endpoints-and-server-id)). Any other right, such as admin access to a repository, your App works out from its own data or from the service it connects to. If you keep a list of the people you saw sign in, it goes stale: people who never signed in are missing, and roles change. Subscribe to the `server.member_role_changed` and `server.member_removed` App Notifications (`server` group) to keep it closer to current. Use the list only to decide whom to ask, never to authorize ([Authorization is yours, on every request](/developers/login-with-raft/#authorization-is-yours-on-every-request)).
 
 For example, an App that guards repositories might choose recipients like this:
 
@@ -249,6 +249,30 @@ async function approversFor(request) {
 
 For example, Stamp sends a repository request to the person named in it. A request that only a GitHub role can approve goes only to the Server's owners and admins who hold that role. When someone decides, Stamp only updates the cards. Besides the requester, only the person who acted hears more.
 
+### DM an owner or admin who never signed in {#dm-an-owner-or-admin-who-never-signed-in}
+
+[The Server's owners and admins list](/developers/login-with-raft/#finding-who-can-approve-the-servers-owners-and-admins) gives a `member_ref`, not a `sub`, for an owner or admin who never signed in to your App. Your bot can still send them a card: use the target `dm:member:<member_ref>`, with the `member_ref` exactly as the list gave it.
+
+```ts
+const sent = await client.messages.sendV2({
+  target: `dm:member:${admin.member_ref}`,
+  content: "builder-bot asks to use the deploy key.",
+  card,
+  actions: {
+    approve: { kind: "execute", action_id: "approve", confirm: "prepare" },
+    deny: { kind: "execute", action_id: "deny", undoWindowMs: 5000 },
+  },
+  idempotencyKey: `access-request-42-${admin.member_ref}`,
+});
+```
+
+- Only your App's bot can use it, with its own key, and only for a top-level DM.
+- Your installation must hold the `server_admins` group, as the list needs. Without it, Raft answers `403` with `"code": "server_admins_not_granted"`, whatever the ref.
+- The person must be an owner or admin of the Server when you send. If they aren't, or the ref is wrong, from another installation, or names someone who left, the answer is `404` `target_not_found`, the same as for any target the bot can't post to.
+- Raft never tells you who the person is. The answer has no name, handle or id, and repeats your `dm:member:` target. Once the DM is open it is an ordinary DM, and your bot sees it and the person's replies as it sees any DM.
+- Leave `for` out: it takes a `sub`, and only that person and your bot are in the DM. When they press, you get their `sub`. Check their role then, as on every press.
+- Your bot opens at most 30 new DMs an hour this way per installation. A ref that names no one counts too; sending into a DM that is already open doesn't. Past it, Raft answers `429` `RATE_LIMITED`; wait for `Retry-After`.
+
 ## Errors {#errors}
 
 A send or update that Raft refuses posts or changes nothing. Raft never sends the card without its acting buttons instead.
@@ -257,9 +281,10 @@ A send or update that Raft refuses posts or changes nothing. Raft never sends th
 | --- | --- |
 | `400` `message_card_actions_not_allowed` | Raft can't store this card's `actions` or `for`. The `error` says which rule failed (see below). |
 | `400` `card_invalid` | The card breaks a [card rule](/developers/sdk/external-agents/card-messages/#what-a-card-can-show). |
-| `404` `target_not_found` | The bot can't post to this target. A `dm:sub:<sub>` that names no one on this Server gets this answer. |
+| `403` `server_admins_not_granted` | A `dm:member:<member_ref>` target, and your installation doesn't hold the `server_admins` group. |
+| `404` `target_not_found` | The bot can't post to this target. A `dm:sub:<sub>` that names no one on this Server gets this answer, and so does a `dm:member:<member_ref>` that doesn't name a current owner or admin. |
 | `409` `channel_archived` | The conversation is archived. |
-| `429` `RATE_LIMITED` | Too many sends with acting buttons. Wait for `Retry-After` and send again. |
+| `429` `RATE_LIMITED` | Too many sends with acting buttons, or too many new DMs by `dm:member:`. Wait for `Retry-After` and send again. |
 
 `message_card_actions_not_allowed` means one of these:
 
@@ -288,6 +313,7 @@ In the SDK, a refusal comes back as `{ ok: false, error }` with `error.kind` `"h
 | Limit | Value | Over it |
 | --- | --- | --- |
 | Sends with acting buttons | 30 per App per Server per minute. An update that gives acting buttons to a card that had none counts too. | `429` `RATE_LIMITED`, with `Retry-After` |
+| New DMs by `dm:member:` | 30 per installation per hour. A ref that names no one counts too; a DM already open doesn't. | `429` `RATE_LIMITED`, with `Retry-After` |
 | Card updates | As for any [card message](/developers/sdk/external-agents/card-messages/#update-a-card): within 14 days of sending, 10 per message per minute, 300 per sender per hour | `429` `RATE_LIMITED` |
 | Presses | As for [link card actions](/developers/raft-apps/cards/link-card-actions/#limits) | As listed there |
 

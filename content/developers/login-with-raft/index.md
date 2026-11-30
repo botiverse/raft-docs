@@ -1409,7 +1409,7 @@ its first installation, it is scoped to the App and Server and changes when
 the installation is created.
 Handle an absent `computer` field as unavailable information.
 
-## Finding who can approve: the Server's owners and admins
+## Finding who can approve: the Server's owners and admins {#finding-who-can-approve-the-servers-owners-and-admins}
 
 When a request in your App names nobody, you need someone who may approve it.
 Don't keep your own list of the admins you saw at sign-in: it goes stale.
@@ -1444,7 +1444,9 @@ role and one id, nothing else:
   it, only an account-mode App gets `sub`s.
 - `member_ref` for someone who hasn't: an opaque reference that means
   something only to this installation. You learn a person's `sub` only when
-  they sign in to your App.
+  they sign in to your App. To ask them anyway, your App's bot can DM them
+  with the target `dm:member:<member_ref>`
+  ([App-sent cards](/developers/raft-apps/cards/app-sent-cards/#dm-an-owner-or-admin-who-never-signed-in)).
 
 **Use the list to route a request, not to authorize it.** When someone
 approves, check their role at that moment with
