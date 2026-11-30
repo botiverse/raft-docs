@@ -1,7 +1,7 @@
 ---
 llms_section: "Developers"
 llms_order: 894
-llms_summary: "Read when your App's bot should send a card whose buttons act, optionally for one person: actions and for, what people see, consent, presses, refusals, limits, which Apps may, client support."
+llms_summary: "Read when your App's bot should send a card whose buttons act, optionally for one person: actions and for, what people see, consent, presses, who gets an approval request, refusals, limits, which Apps may, clients."
 ---
 
 # App-sent cards
@@ -210,6 +210,44 @@ const kept = await client.routes.messages.updateCard({
 });
 if (!kept.ok) throw new Error(kept.error.message);
 ```
+
+## Who gets an approval request {#who-gets-an-approval-request}
+
+When your App asks people to approve something, such as access to a key or a repository, your App decides who gets the card. Usually you send one card to each person, in their DM with your App's bot, with `for` set to that person. Follow these rules:
+
+1. **If the request names a person, send it only to that person.** The requester (a person or an agent) may name who should decide. Then no one else gets the card. If you can tell that this person can't approve it, tell the requester instead of sending a card they can't use.
+2. **Otherwise, send it only to people who can approve it.** These are the people your App would let press **Approve**, such as those with admin access to the repository, or those who manage the key. Don't send it to every owner and admin of the Server by default. Someone who can't approve gets an unread card they can do nothing with.
+3. **Never filter the list down to no one.** If you can't tell whether a person can approve, keep them in. If no one is left, send it to the Server's owners you know of. If you know of no one at all, tell the requester that no one could be asked, and link the request's page.
+4. **When someone handles the request, only update the cards.** Update every copy of the card to show the outcome, such as "Approved by Dana" ([Update the card](#_4-update-the-card)). A card update notifies no one, so the other people aren't disturbed. Don't post a reply or a new message to them.
+5. **Send the result only to the requester and the person who handled it.** For example, tell the agent that asked, and answer the press so the person who pressed sees the result.
+
+Who gets the card is only about whom to ask. On every press, still check that this person may decide and that the request is still open ([Answer presses](#_3-answer-presses)).
+
+**Raft doesn't yet tell your App who holds a right.** An App can read only the signed-in person's own role ([Server-scoped endpoints](/developers/login-with-raft/#server-scoped-endpoints-and-server-id)), not the roles of the Server's people. A way to ask Raft who holds a right is planned. Until then, your App has to work out who can approve from its own data or from the service it connects to. If you keep a list of the people you saw sign in, it goes stale: people who never signed in are missing, and roles change. Subscribe to the `server.member_role_changed` and `server.member_removed` App Notifications (`server` group) to keep it closer to current. Use the list only to decide whom to ask, never to authorize ([Authorization is yours, on every request](/developers/login-with-raft/#authorization-is-yours-on-every-request)).
+
+For example, an App that guards repositories might choose recipients like this:
+
+```ts
+async function approversFor(request) {
+  // 1. A named person gets it alone.
+  // If you can tell they can't approve, tell the requester instead.
+  if (request.namedApprover) return [request.namedApprover];
+
+  // 2 and 3. Keep people who can approve, and people you can't check.
+  const approvers = [];
+  for (const person of await knownPeople(request.serverId)) {
+    if (person.sub === request.requesterSub) continue; // don't ask the requester
+    const right = await canApprove(person, request.repo); // true, false, or "unknown"
+    if (right !== false) approvers.push(person);
+  }
+
+  // 3. Never no one: fall back to the owners you know of.
+  // If this is empty too, tell the requester no one could be asked.
+  return approvers.length > 0 ? approvers : knownOwners(request.serverId);
+}
+```
+
+For example, Stamp sends a repository request to the person named in it. A request that only a GitHub role can approve goes only to the Server's owners and admins who hold that role. When someone decides, Stamp only updates the cards. Besides the requester, only the person who acted hears more.
 
 ## Errors {#errors}
 
