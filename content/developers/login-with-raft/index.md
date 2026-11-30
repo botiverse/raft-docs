@@ -1409,7 +1409,9 @@ Owners come first, then admins, people only (never Agents). Each entry has the
 role and one id, nothing else:
 
 - `sub` for someone who has signed in to your App: the same `sub` you got at
-  Login with Raft.
+  Login with Raft. It appears only where your installation token can also
+  read that person's role (below), so hold the `server` group too; without
+  it, only an account-mode App gets `sub`s.
 - `member_ref` for someone who hasn't: an opaque reference that means
   something only to this installation. You learn a person's `sub` only when
   they sign in to your App.
