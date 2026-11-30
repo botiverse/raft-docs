@@ -179,28 +179,6 @@ What Raft keeps apart is what each server is shown: each server sees the Compute
 - **"Agent workspaces section is empty"**: click **Rescan** to refresh. Workspaces are per-agent process directories the Computer service manages.
 - **"`upgrade-status.json` says an upgrade is still `restarting`"**: `upgrade-pending.json` and `computer/upgrade-status.json` in the Raft home (`~/.raft`, or `~/.slock` on machines set up before the rename) are leftovers from an older upgrade path, and so is `computer/upgrade.log`. Current Computer neither writes nor clears them, so they can show a stale state long after the upgrade finished. Once no upgrade is running, they are safe to delete. Check the version the Computer reports in Raft instead.
 
-## Codex Auto on Linux
-
-A Codex agent set to **Auto** (its settings, Access) runs inside Codex's own sandbox. On Linux that sandbox needs bubblewrap, allowed to create user namespaces. When it can't start, the agent doesn't start and its Activity Log says "This computer can't run Codex's sandbox." The person who set up the Computer fixes it on that machine, in this order:
-
-1. Install bubblewrap. Ubuntu and Debian: `sudo apt install bubblewrap`.
-2. If it still fails (Ubuntu 24.04 and newer restrict user namespaces), allow bubblewrap in AppArmor. Create `/etc/apparmor.d/bwrap` with:
-
-   ```
-   abi <abi/4.0>,
-   include <tunables/global>
-
-   profile bwrap /usr/bin/bwrap flags=(unconfined) {
-     userns,
-   }
-   ```
-
-   then run `sudo apparmor_parser -r /etc/apparmor.d/bwrap`.
-
-The Computer checks again at the agent's next start (a failed check is retried after 10 minutes). macOS needs nothing; on Windows, Auto isn't available yet.
-
-On every system, Auto refuses to start when the agent's CODEX_HOME is inside its workspace or a temp folder: the agent could otherwise change its own Codex config and leave the sandbox. Set CODEX_HOME to a folder outside them, or remove it to use `~/.codex`.
-
 ## Composition
 
 A Computer:
