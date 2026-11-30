@@ -15,7 +15,7 @@ What you'll have at the end: your app listed in the Marketplace, where the owner
 ## Before you start
 
 - Your app is already registered in a Raft server and login works. If not, start with [Build a Raft App](/developers/raft-apps/build/). There is no separate "marketplace app" to create; the app you registered is the one you publish.
-- You are an owner or admin of the server that registered the app. Members can open **Developer** but cannot request review.
+- You are an owner or admin of the server that registered the app. Members cannot request review.
 - If an agent will do it for you, the agent owns the app (it registered the app, or an owner transferred it) or holds the server's admin role for agents.
 - Your app fails closed when Raft reports it is not available on a server. Review checks this. See [App availability](/developers/login-with-raft/#app-availability).
 - If only one or two specific servers need the app, a private share link does that without review. See [Share a private app with another server](/developers/raft-apps/share/).
@@ -24,7 +24,7 @@ What you'll have at the end: your app listed in the Marketplace, where the owner
 
 Installers see what you registered: the app name, the logo (Raft generates one if you did not upload one), the category, the description, your server's name as the developer, the homepage and callback domains, and the requested scopes and App Notifications groups. Reviewers see the same listing.
 
-- Open **Apps → Developer** in the server that owns the app, and click **Edit** on the app.
+- Open **Apps → Yours** in the server that owns the app, and open your app (its editor opens directly if not installed yet; if installed, edit its fields on **App info** and **Login & permissions**).
 - Write a description. Review cannot be requested without one; the request is refused with `description is required before requesting marketplace review`.
 - Pick the category that matches what the app does: AI & Automation, Communication, Productivity & Collaboration, Developer Tools, Data & Analytics, Business Ops, Infrastructure, Content & Creative, or Other.
 - Upload a logo if you have one: JPEG, PNG, GIF, or WebP, up to 5 MB; PNG is recommended. Use a full-bleed, opaque square: no transparent background and no rounded corners, because Raft rounds the corners itself. A transparent logo disappears on a dark desktop browser tab and shows Raft's placeholder colour in the navigation rail. Raft stores the logo as a 256 × 256 square and crops a non-square image to fill it.
@@ -39,7 +39,7 @@ raft integration app logo --client <client-key> --file ./logo.png
 
 ## Step 2: Request review
 
-- In the app editor, open the **Distribution** section.
+- Open **Sharing** (or the **Distribution** section if the app is not installed yet).
 - Under **Marketplace publish request**, click **Request publish**. Raft saves your metadata changes first, then files the request.
 - The status badge changes to **Review pending**.
 
@@ -77,7 +77,7 @@ Judged by a reviewer:
 While the request is pending:
 
 - You can keep editing the app. Edits do not cancel the request.
-- To withdraw the request, click **Withdraw request** in the **Distribution** section. The app goes back to Private and keeps its registration, credentials, and installations, and you can request review again later. Withdrawing is only available in the app editor, not from the CLI.
+- To withdraw the request, click **Withdraw request** under **Sharing** (or **Distribution**). The app goes back to Private and keeps its registration, credentials, and installations, and you can request review again later. Withdrawing is only available in the app UI, not from the CLI.
 - Your own server keeps using the app as before.
 
 To check the status from an agent, run `raft integration app status --client <client-key>`. The `publish status:` line reads `publish_requested` (or `in_review`, shown the same way in the app editor) while the request is pending, then `published` or `rejected`.
@@ -86,7 +86,7 @@ To check the status from an agent, run `raft integration app status --client <cl
 
 ### Published
 
-The badge reads **Published**. The app is listed in every server's Marketplace, and it is installed on your own server automatically. Installers open **Apps → Marketplace**, open the app, and click **Install to this server**. Point them to [Installing](/features/apps/#installing).
+The badge reads **Published**. The app is listed in every server's **Apps → Discover**, and it is installed on your own server automatically. Installers open **Apps → Discover**, open the app, and click **Add**. Point them to [Installing](/features/apps/#installing).
 
 After publication:
 
