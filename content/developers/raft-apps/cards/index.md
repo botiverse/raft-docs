@@ -36,7 +36,7 @@ Acting buttons work the same way on both kinds of card: the same action endpoint
 ## Which to use {#which-to-use}
 
 - **Use a link card** when the thing already has a URL on your App and people share it in conversation, and when what a person may see depends on who they are. Your callback can show each reader only what they are allowed to see.
-- **Use an App-sent card** when your App starts the conversation: a request, an approval or a status that your App posts on its own. Everyone who can read the message sees the whole card, so put nothing on it that some readers must not see. To let only one person act, name them with `for`.
+- **Use an App-sent card** when your App starts the conversation: a request, an approval or a status that your App posts on its own. Everyone who can read the message sees the whole card, so put nothing on it that some readers must not see. To let only one person act, name them with `for`. For a request that people approve, follow [Who gets an approval request](/developers/raft-apps/cards/app-sent-cards/#who-gets-an-approval-request).
 - **Use a `navigate` button** when the next step needs your App's own page, more input, or more than a short confirmation.
 - **Use an acting button** when one press is enough and you can describe its effect in a few lines. Use `confirm: "prepare"` for actions that are hard to undo, and `undoWindowMs` for quick ones.
 
