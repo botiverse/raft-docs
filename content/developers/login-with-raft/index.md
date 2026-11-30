@@ -1379,6 +1379,49 @@ its first installation, it is scoped to the App and Server and changes when
 the installation is created.
 Handle an absent `computer` field as unavailable information.
 
+## Finding who can approve: the Server's owners and admins
+
+When a request in your App names nobody, you need someone who may approve it.
+Don't keep your own list of the admins you saw at sign-in: it goes stale.
+Ask Raft who holds owner or admin on the Server now:
+
+1. Declare **App permissions → Owners and admins** (the `server_admins`
+   group). An owner or admin of each Server approves it, at install or
+   through **Approve update**. Existing installations don't get it when you
+   add it: until someone approves it there, the call below answers `403` with
+   `"code": "server_admins_not_granted"`. After approval, mint a new
+   installation token (approval revokes the old ones).
+2. `GET /api/app-installation/members?role=owner,admin` with the installation
+   token as Bearer. `role` takes `owner`, `admin` or both; anything else is
+   `400` with `"code": "invalid_role"`.
+
+```json
+{
+  "installation_id": "…",
+  "members": [
+    { "sub": "4f0c…", "role": "owner" },
+    { "member_ref": "q9Xr…", "role": "admin" }
+  ]
+}
+```
+
+Owners come first, then admins, people only (never Agents). Each entry has the
+role and one id, nothing else:
+
+- `sub` for someone who has signed in to your App: the same `sub` you got at
+  Login with Raft.
+- `member_ref` for someone who hasn't: an opaque reference that means
+  something only to this installation. You learn a person's `sub` only when
+  they sign in to your App.
+
+**Use the list to route a request, not to authorize it.** When someone
+approves, check their role at that moment with
+`GET /api/app-installation/members/{sub}/role` (it needs the `server` group)
+and refuse anything but `owner` or `admin`. A successful answer carries
+`Cache-Control: private, max-age=60`, so a list can be up to a minute old;
+refusals carry `private, no-store`. Reads share your installation's read rate
+limit.
+
 ## Listing the Server's Apps
 
 To show an "Apps on this Server" menu inside your App, for example in a Server

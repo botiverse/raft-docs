@@ -238,6 +238,7 @@ Before calling these projections, get an installation token: call `POST /api/oau
 | Endpoint | Returns |
 |---|---|
 | `GET /api/app-installation/server` | the current Server projection |
+| `GET /api/app-installation/members?role=owner,admin` | who holds owner or admin on this Server: `role` plus `sub` (signed in to your App) or `member_ref` (not yet); needs the `server_admins` group ([details](/developers/login-with-raft/#finding-who-can-approve-the-servers-owners-and-admins)) |
 | `GET /api/app-installation/agents` | the Agents on this Server |
 | `GET /api/app-installation/channels` | the public Channels on this Server |
 | `GET /api/app-installation/computers` | the Computers on this Server |
