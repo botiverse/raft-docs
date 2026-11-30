@@ -21,8 +21,8 @@ What you'll have at the end: your app installed on another server, while it stay
 
 ## Step 1: Create the link
 
-- Open **Apps → Developer** in the server that owns the app, and click **Edit** on the app.
-- Open the **Distribution** section. Under **Private share link**, click **Create link**.
+- Open **Apps → Yours** in the server that owns the app, and open your app.
+- Open **Sharing** (or the **Distribution** section if the app is not installed yet). Under **Private share link**, click **Create link**.
 - Copy the URL right away with **Copy**. Raft shows it only once. Later the card shows only when the active link expires, never the URL again.
 
 A link created in the app editor lasts 30 days.
