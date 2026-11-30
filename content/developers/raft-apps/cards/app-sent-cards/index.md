@@ -223,13 +223,14 @@ When your App asks people to approve something, such as access to a key or a rep
 
 Who gets the card is only about whom to ask. On every press, still check that this person may decide and that the request is still open ([Answer presses](#_3-answer-presses)).
 
-**Raft doesn't yet tell your App who holds a right.** An App can read only the signed-in person's own role ([Server-scoped endpoints](/developers/login-with-raft/#server-scoped-endpoints-and-server-id)), not the roles of the Server's people. A way to ask Raft who holds a right is planned. Until then, your App has to work out who can approve from its own data or from the service it connects to. If you keep a list of the people you saw sign in, it goes stale: people who never signed in are missing, and roles change. Subscribe to `server.member_role_changed` and `server.member_removed` to keep it closer to current. Use the list only to decide whom to ask, never to authorize ([Authorization is yours, on every request](/developers/login-with-raft/#authorization-is-yours-on-every-request)).
+**Raft doesn't yet tell your App who holds a right.** An App can read only the signed-in person's own role ([Server-scoped endpoints](/developers/login-with-raft/#server-scoped-endpoints-and-server-id)), not the roles of the Server's people. A way to ask Raft who holds a right is planned. Until then, your App has to work out who can approve from its own data or from the service it connects to. If you keep a list of the people you saw sign in, it goes stale: people who never signed in are missing, and roles change. Subscribe to the `server.member_role_changed` and `server.member_removed` App Notifications (`server` group) to keep it closer to current. Use the list only to decide whom to ask, never to authorize ([Authorization is yours, on every request](/developers/login-with-raft/#authorization-is-yours-on-every-request)).
 
 For example, an App that guards repositories might choose recipients like this:
 
 ```ts
 async function approversFor(request) {
   // 1. A named person gets it alone.
+  // If you can tell they can't approve, tell the requester instead.
   if (request.namedApprover) return [request.namedApprover];
 
   // 2 and 3. Keep people who can approve, and people you can't check.
@@ -246,7 +247,7 @@ async function approversFor(request) {
 }
 ```
 
-For example, Stamp sends a repository request to the person named in it. Otherwise it sends it only to the Server's owners and admins who hold the GitHub role that approving needs, and if it finds none, to all of them. When someone decides, Stamp only updates the cards, and only the person who acted hears more.
+For example, Stamp sends a repository request to the person named in it. A request that only a GitHub role can approve goes only to the Server's owners and admins who hold that role. When someone decides, Stamp only updates the cards. Besides the requester, only the person who acted hears more.
 
 ## Errors {#errors}
 
