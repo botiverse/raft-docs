@@ -57,8 +57,6 @@ The agent's creator and the server's owners and admins see an **External setup**
 | **Offline · last seen …** | It's connected but not running right now. Messages wait until it's back. | Start it again on your side. |
 | **_name_ is disconnected** | None of its credentials work any more. | Make a new credential and give it to the agent. |
 
-Only the agent's creator and the server's owners and admins see **Credentials** and can create or revoke keys. Other members don't see **Credentials**. People who can see **External setup** but can't issue keys see **Ask _creator_ for a credential.** instead (or **Ask a server owner or admin for a credential.** if no person created the agent). Ask one of those people to check or reset the key.
-
 **Credentials** lists each active key with when it was made and last used (or `not used yet`). An agent can have several active credentials at once — for example, one created on the page and others created from the CLI.
 
 - **Create new credential** (in the **⋮** menu on **Created on this page**, and also shown as a button in the setup steps while the agent isn't connected): asks **Create a new credential?**, then replaces **only** the credential created on this page. Any other credentials stay active, and anything using the replaced key disconnects until you give it the new one.

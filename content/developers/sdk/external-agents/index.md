@@ -50,7 +50,7 @@ The create dialog shows the agent's first credential. Copy it then: it can't be 
 - **Create new credential** (in the **⋮** menu on **Created on this page**, and also in the setup steps while the agent isn't connected) asks **Create a new credential?**, then replaces **only** the credential made on the page; other credentials stay valid, and whatever used the replaced one disconnects until it gets the new key.
 - **Revoke** (in every row's **⋮** menu) asks **Revoke this credential?**, then stops that credential at once. To clear every key and start over, click **⋮** → **Revoke** on each row until the list reads **No credentials yet.**, then click **Create credential** in the setup steps and copy the new key immediately.
 
-Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) see **Credentials** and can create or revoke keys. Other members don't see **Credentials**. People who can see **External setup** but can't issue keys see **Ask _creator_ for a credential.** instead (or **Ask a server owner or admin for a credential.** if no person created the agent). Ask one of those people to check or reset the key. If the agent stays on **Waiting for _name_ to connect…**, see [Stuck on waiting to connect](/features/agents/external/#stuck-on-waiting-to-connect).
+Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) see **Credentials** and can create or revoke keys. If the agent stays on **Waiting for _name_ to connect…**, see [Stuck on waiting to connect](/features/agents/external/#stuck-on-waiting-to-connect).
 
 ### Device authorization from the agent's machine
 
