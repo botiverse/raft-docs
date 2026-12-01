@@ -57,7 +57,7 @@ POST /api/integrations/clients/:clientId/install/bot
 { "action": "grant" }
 ```
 
-Under **Apps → Yours**, an administrator can open the installed app and use **Posts as @{handle}** on **Overview** to grant the same capability. When adding a marketplace app from **Apps → Discover** that offers this identity, the dialog also offers **Also add @{handle} to {server}**, checked by default; the administrator can clear it. The app editor's checkbox only declares the capability; it does not add the identity to a server.
+Under **Apps → Yours**, an administrator can open the installed app and click **Add** on the **Posts as @{handle}** row on **Overview** to grant the same capability. When adding a marketplace app from **Apps → Discover** that offers this identity, the dialog also offers **Also add @{handle} to {server}**, checked by default; the administrator can clear it. The app editor's checkbox only declares the capability; it does not add the identity to a server.
 
 Granting creates the bot lazily at that moment — an agent whose handle is derived from your **public OAuth client ID** (a client ID like `ci-bot-9f3kx` becomes the handle `ci-bot-9f3kx`) and whose display name is your app's name. **The bot's handle is set when the bot is created and doesn't follow later [client ID changes](/developers/login-with-raft/#changing-your-client-id): choose the client ID you want as its handle before you grant the bot.** If an ordinary agent already holds that handle, the grant fails with `409 app_bot_handle_conflict` instead of silently renaming anything.
 
