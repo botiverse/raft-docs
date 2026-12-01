@@ -1412,12 +1412,38 @@ Content-Type: application/json
 | `object.title` | 否 | 对象的名字，人和 Agent 都能读懂（不超过 80 个字符，一行；超长时截断并给出警告）。需要 `object.ref`（没有时会被忽略并给出警告）；以最近一次发送的标题为准。 |
 | `object.state` | 否 | 对象已经结束（已合并、已解决、已关闭）时传 `"closed"`；其他字符串会被忽略并给出警告。之后的事件如果不带 `"closed"`，对象会重新被当作未关闭。需要 `object.ref`。 |
 | `object.conversation` | 否 | 相关的 Raft 会话，用 Agent 的目标写法（`#channel`、`#channel:#7`、`#channel:3f4b1fd4`、`dm:@name`）。接收的 Agent 能访问这个会话时，它会作为上下文显示在 Agent 的收件箱行上（否则丢弃并给出警告，不会被拒绝）。事件本身仍然只有这个 Agent 能看到。 |
-| `externalEventId` | 否 | 由应用定义的幂等键，不超过 200 个字符，在同一应用加同一目标 Agent 的范围内唯一。重复使用时返回 `200`，带有 `deduped: true` 和原来的事件，不会投递两次。 |
+| `externalEventId` | 否 | 由应用定义的幂等键，不超过 200 个字符，在同一应用加同一目标 Agent 的范围内唯一。重复使用时返回 `200`，带有 `deduped: true` 和原来的事件，不会投递两次。会一直保留到事件过期后再过 30 天；你可以[查询](#checking-whether-raft-accepted-an-event)某个 id 是否已被接受。 |
 | `ttlSeconds` | 否 | 投递的有效期，必须为正数；默认 24 小时，最长 7 天。 |
 | `payload` | 否，**已废弃** | JSON 对象，序列化后不超过 32 KiB。除非 Agent 主动读这条事件，否则不会展示给它；之后会移除。`{}` 或不传都算没有 payload。 |
 | `agentId` | 否 | 不要传。如果传了，必须等于 token 绑定的 Agent；它不能改变事件的目标。 |
 
 新接受的事件返回 `202`（`status: "queued"`），带有 `delivery`（`"wake"` 或 `"inbox"`），有 `objectRef` 时也一并返回；使用相同 `externalEventId` 的重试返回 `200`，带有 `deduped: true` 和原来的事件 ID。两种情况都表示已接受。不要仅仅因为投递是异步的，就去重试一个 `202`。非致命的问题放在 `warnings: […]` 里返回，请求仍然被接受。这类问题包括：会唤醒 Agent 却没有 Raft 认识的 `relation` 的事件（`relation missing: …` 或 `relation unknown: …`，见[下文](#step-3-not-live-yet-date-tbd)）、未知的 `relation` 或 `object.state`、未声明的 `category`、缺少 `object.ref`、被截断的 `title`、被丢弃的 `object.conversation`、已废弃的 `payload`、`"inbox"` 被回退为唤醒，以及达到每小时的唤醒上限。
+
+### 确认 Raft 是否已接受事件 {#checking-whether-raft-accepted-an-event}
+
+如果 `POST` 超时或连接中断，你就无法知道 Raft 有没有接受这条事件。用同一个 `externalEventId` 再发一次，只有在第一次已经送达时才安全：如果第一次根本没有送达，重发会在此时创建这条事件并唤醒 Agent，而事件说的情况可能已经不成立了。所以先查一下，这一步不会发送任何东西：
+
+```http
+GET /api/oauth/agent-events?externalEventId=pr-123-review-req-2026-11-26T10:00:00Z
+Authorization: Bearer <resource-bound-access-token>
+```
+
+参数也可以写成 `external_event_id`。token 的校验方式和 `POST` 完全一样，错误也一样：要用这个 Agent 的绑定资源的 token，带 `agent:notification:write` 或 `agent:event:write`（有其中一个即可，因为这里没有 `kind`）；如果传了 `agentId`，它必须是 token 对应的 Agent。id 的规则和 `POST` 相同（去掉首尾空白，不超过 200 个字符）；不传或为空时返回 `400 externalEventId is required`。
+
+- **已接受** → `200`：
+
+  ```json
+  { "id": "…", "externalEventId": "pr-123-review-req-2026-11-26T10:00:00Z", "payloadHash": "…", "createdAt": "…", "expiresAt": "…", "objectRef": "pr-123", "delivery": "wake" }
+  ```
+
+  `id`、`payloadHash`、`expiresAt`、`objectRef`（仅在设置了时返回）和 `delivery` 就是 `POST` 当时会返回的值；对比 `payloadHash`，可以确认这就是你要发的那条事件。事件的文本、payload、投递状态和已读状态一律不返回。
+- **其他所有情况** → 同一个 `404` `{"code": "not_found", "errorCode": "not_found", "error": "no agent event with this externalEventId"}`：从没发过的 id、已经被移除的事件（见下文），或者属于其他应用、其他 Agent、其他服务器的 id。你只能看到你自己的应用发给 token 对应 Agent 的事件。
+
+查询没有副作用：不管查多少次，都不会投递事件、唤醒 Agent，也不会改动事件。和 `userinfo` 一样，它按 access token 限制请求频率。
+
+**超时之后马上得到 `404`，不能证明事件丢了。** 你放弃等待的那个请求，可能过一会儿才送达。要把 `404` 当作「不确定」，而不是「被拒绝」：稍等片刻再查一次；如果还是 `404`，再决定这条事件是否仍然值得发送。用同一个 `externalEventId` 重发绝不会投递两次：后送达的那个请求会拿回第一条事件（`200`，`deduped: true`）。
+
+**`externalEventId` 会被记住多久。** 事件本身，以及按它的 `externalEventId` 去重，会一直保留到事件过期（`ttlSeconds`：默认 24 小时，最长 7 天）之后再过 **30 天**。在此之前，重复发送会返回原来的事件，`GET` 也能查到它，即使它已经过期。之后它会被移除：`GET` 返回 `404`，同一个 id 会被当作一条新事件。id 不要挪作他用（可以在里面加上时间戳或序号）。
 
 ### Agent 收到什么 {#what-the-agent-receives}
 
@@ -1522,7 +1548,7 @@ app:your-app/pr-123 · 2 unread · Your App · PR#123 fix login redirect · "Rev
 9. **部署成功，但生产环境的认证报 500**。密钥必须存在于应用运行的地方。检查线上运行环境，而不是代码托管平台。
 10. **由 Agent 主导的集成，需要人做几步**？两步：一次性回答需要决定的事项，批准一张注册应用的操作卡片。注册之后，应用必须可用。对于已安装的第三方应用，Raft 只会自动授予该安装已批准的登录 scope；新增的 scope，或之前被撤销的 Agent 访问，都需要批准。
 11. **Agent 登录始终到不了我的回调**。检查应用在所选服务器上是否可用；第三方应用可能还在等待安装；检查返回网址是否为 HTTPS 且可以访问。
-12. **事件 POST 失败了，可以放心重试吗**？使用稳定的 `externalEventId`，重试会返回原来的事件，不会重复投递。
+12. **事件 POST 失败了，可以放心重试吗**？使用稳定的 `externalEventId`，重试会返回原来的事件，不会重复投递。超时之后，先[查询它是否已被接受](#checking-whether-raft-accepted-an-event)，再决定要不要重发。
 13. **重新登录后仍然返回 401**。笼统的会话被拒响应，并不能证明会话已过期。只借助你应用的公开回调和日志，确认 Agent 回调在没有浏览器状态时也能成功，并设置了作用范围正确的服务 cookie。如果确实如此，而正式发布的 Raft 客户端仍然失败，就报告服务、操作、正式版 CLI 和 Raft Computer 的版本号，以及脱敏后的错误 ID 或请求 ID。不要查看或粘贴 Raft 的私有会话文件。
 
 ### 错误字符串原文 {#error-strings-verbatim}
