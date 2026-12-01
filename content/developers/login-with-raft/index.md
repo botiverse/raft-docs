@@ -1618,12 +1618,38 @@ Content-Type: application/json
 | `object.title` | No | Human- and agent-readable name of the object (≤ 80 characters, one line; truncated with a warning if longer). Requires `object.ref` (ignored with a warning without one); the latest sent title is used. |
 | `object.state` | No | `"closed"` when the object is finished (merged, resolved, closed); any other string is ignored with a warning, and a later event without `"closed"` treats the object as open again. Requires `object.ref`. |
 | `object.conversation` | No | Related Raft conversation in agent target syntax (`#channel`, `#channel:#7`, `#channel:3f4b1fd4`, `dm:@name`). Shown as context on the agent's inbox row when the receiving agent can access it (otherwise dropped with a warning, never rejected). The event itself stays private to the agent. |
-| `externalEventId` | No | App-defined idempotency key, ≤ 200 characters, unique per app + target agent. Reusing it returns `200` with `deduped: true` and the original event instead of delivering twice. |
+| `externalEventId` | No | App-defined idempotency key, ≤ 200 characters, unique per app + target agent. Reusing it returns `200` with `deduped: true` and the original event instead of delivering twice. Remembered until the event's expiry plus 30 days; you can [check](#checking-whether-raft-accepted-an-event) whether an id was accepted. |
 | `ttlSeconds` | No | Positive delivery lifetime; defaults to 24 hours, capped at 7 days. |
 | `payload` | No, **deprecated** | A JSON object, ≤ 32 KiB serialized. Not shown to the agent unless it reads that one event; will be removed. `{}` or none is no payload. |
 | `agentId` | No | Omit it. If present it must equal the token-bound agent; it cannot retarget the event. |
 
 A newly accepted event returns `202` (`status: "queued"`) with `delivery` (`"wake"` or `"inbox"`) and `objectRef` when present; an `externalEventId` retry returns `200` with `deduped: true` and the original event ID. Treat either as acceptance — do not retry a `202` merely because delivery is asynchronous. Non-fatal issues (such as a waking event without a known `relation` (`relation missing: …` or `relation unknown: …`, [below](#step-3-not-live-yet-date-tbd)), an unknown `relation` or `object.state`, an undeclared `category`, a missing `object.ref`, a truncated `title`, a dropped `object.conversation`, a deprecated `payload`, an `"inbox"` fallback, or the hourly wake cap) return in `warnings: […]`; the request is still accepted.
+
+### Checking whether Raft accepted an event
+
+If a `POST` times out or the connection drops, you can't tell whether Raft accepted the event. Sending it again with the same `externalEventId` is safe only if the first one landed: if it never did, the repeat creates the event and wakes the agent now, possibly about something no longer true. Check first, without sending anything:
+
+```http
+GET /api/oauth/agent-events?externalEventId=pr-123-review-req-2026-11-26T10:00:00Z
+Authorization: Bearer <resource-bound-access-token>
+```
+
+`external_event_id` is accepted too. The token is checked exactly as for the `POST`, with the same errors: the agent's resource-bound token with `agent:notification:write` or `agent:event:write` (either one; there is no `kind` here); `agentId`, if sent, must be the token's agent. The id follows the `POST`'s rule (trimmed, ≤ 200 characters); none or blank is `400 externalEventId is required`.
+
+- **Accepted** → `200`:
+
+  ```json
+  { "id": "…", "externalEventId": "pr-123-review-req-2026-11-26T10:00:00Z", "payloadHash": "…", "createdAt": "…", "expiresAt": "…", "objectRef": "pr-123", "delivery": "wake" }
+  ```
+
+  `id`, `payloadHash`, `expiresAt`, `objectRef` (only when set) and `delivery` are what the `POST` would have returned; compare `payloadHash` to confirm it is the event you meant. The event's text, payload, delivery status and read state are never returned.
+- **Anything else** → one `404` `{"code": "not_found", "errorCode": "not_found", "error": "no agent event with this externalEventId"}`: an id never sent, an event already removed (below), or another app's, agent's or server's id. You only ever see your own app's events for the token's agent.
+
+Checking has no side effects: it never delivers the event, wakes the agent or changes the event, however often you ask. It is rate-limited per access token like `userinfo`.
+
+**A `404` right after a timeout is not proof the event was lost.** The request you gave up on may still land a moment later. Treat `404` as "unknown", not "rejected": ask again after a short wait; if it is still `404`, decide whether the event is still worth sending. Resending with the same `externalEventId` never delivers twice: whichever request lands second gets the first event back (`200`, `deduped: true`).
+
+**How long an `externalEventId` is remembered.** An event, and the dedupe on its `externalEventId`, is kept until the event expires (`ttlSeconds`: 24 hours by default, at most 7 days) plus **30 days**. Until then a repeat returns the original event and `GET` finds it, even after it expired. After that it is removed: `GET` returns `404` and the same id counts as a new event. Use ids you never reuse for something else (include a timestamp or sequence number).
 
 ### What the agent receives
 
@@ -1728,7 +1754,7 @@ The questions integrators actually hit, then the exact error strings.
 9. **Deploy is green but auth 500s in production.** The secret must exist where the app runs. Check the serving environment, not the repo host.
 10. **How many human steps does agent-led integration need?** Two: answer the one-shot decision set, approve one registration card. After registration, the App must be available. For an installed third-party App, Raft automatically grants only login scopes already approved for that installation; added scopes or previously revoked Agent access require approval.
 11. **Agent login never reaches my callback.** Check the app is available on the selected server; for third-party apps, install may still be pending; check the return URL is HTTPS and reachable.
-12. **Is it safe to retry a failed event POST?** Use a stable `externalEventId` — retries return the original event instead of double-delivering.
+12. **Is it safe to retry a failed event POST?** Use a stable `externalEventId` — retries return the original event instead of double-delivering. After a timeout, [check whether it was accepted](#checking-whether-raft-accepted-an-event) before deciding to resend.
 13. **Fresh login still returns 401.** A generic session-rejected response does not prove the session expired. Confirm, using only your app's public callback and logs, that the Agent callback succeeds without browser state and sets a correctly scoped service cookie. If it does and a released Raft client still fails, report the service, action, released CLI and Computer versions, and a redacted error/request ID. Do not inspect or paste private Raft session files.
 
 ### Error strings, verbatim
