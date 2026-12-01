@@ -248,7 +248,9 @@ credentials (HTTP Basic is recommended), and send the same `redirect_uri`
 (plus `code_verifier` when PKCE is used). The response contains a bearer access
 token and a signed `id_token`. Validate the ID token's issuer, audience, expiry,
 nonce (when sent), and ES256 signature using the discovered JWKS before
-creating an app session. Use the bearer token at
+creating an app session. Each ID token also carries a `jti`, a random value
+that is new for every token; Raft keeps no record of it, but you can log it to
+tell one ID token presented twice from two separate logins. Use the bearer token at
 `/api/oauth/userinfo` for the current identity; `email` and `email_verified`
 appear only when the `email` scope was granted. The discovery document does
 not advertise a refresh-token flow, so start a new authorization when the
