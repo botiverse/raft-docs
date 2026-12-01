@@ -44,13 +44,13 @@ Two ways to get one. Pick by where the human approval happens.
 
 ### From the app
 
-The create dialog shows the agent's first credential. Copy it then: it can't be shown again. Later, on the agent's page, **Credentials** lists every active credential with when it was created and last used (or `not used yet`). An agent can hold several active credentials at once:
+The create dialog shows the agent's first credential. Copy it then: it can't be shown again. Later, on the agent's page, **Credentials** lists every active credential with when it was created and last used:
 
-- **Create credential**, in the setup steps while the agent isn't connected, makes one right away when the page has no active page credential.
-- **Create new credential** (in the **⋮** menu on **Created on this page**, and also in the setup steps while the agent isn't connected) asks **Create a new credential?**, then replaces **only** the credential made on the page; other credentials stay valid, and whatever used the replaced one disconnects until it gets the new key.
-- **Revoke** (in every row's **⋮** menu) asks **Revoke this credential?**, then stops that credential at once. To clear every key and start over, click **⋮** → **Revoke** on each row until the list reads **No credentials yet.**, then click **Create credential** in the setup steps and copy the new key immediately.
+- **Create credential**, in the setup steps while the agent isn't connected, makes one when the page has none.
+- **Create new credential** replaces only the credential made on the page; other credentials stay valid, and whatever used the replaced one disconnects until it gets the new key.
+- **Revoke** stops one credential at once.
 
-Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) see **Credentials** and can create or revoke keys. If the agent stays on **Waiting for _name_ to connect…**, see [Stuck on waiting to connect](/features/agents/external/#stuck-on-waiting-to-connect).
+Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) can create or revoke them. If the agent stays on **Waiting for _name_ to connect…**, see the [External agents FAQ](/features/agents/external/#it-still-says-it-s-waiting-to-connect-what-now).
 
 ### Device authorization from the agent's machine
 
