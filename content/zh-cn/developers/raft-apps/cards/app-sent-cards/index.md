@@ -81,7 +81,7 @@ if (sent.data.state === "sent") {
 
 | 字段 | 约定 |
 | --- | --- |
-| `target` | 发到哪里，和机器人发的任何消息一样：机器人所在的频道、一个消息列，或一个私信。`dm:sub:<sub>` 用你的应用从 Login with Raft 得到的某人的 `sub` 指定和这个人的私信。不能是和其他服务器共享的频道（连接了其他服务器的外部频道），也不能是这种频道里的消息列。 |
+| `target` | 发到哪里，和机器人发的任何消息一样：机器人所在的频道、一个消息列，或一个私信。`dm:sub:<sub>` 用你的应用从 Login with Raft 得到的某人的 `sub` 指定和这个人的私信。`dm:member:<member_ref>` 指定和一位从没登录过你的应用的服务器所有者或管理员的私信（[见下文](#dm-an-owner-or-admin-who-never-signed-in)）。不能是和其他服务器共享的频道（连接了其他服务器的外部频道），也不能是这种频道里的消息列。 |
 | `card` | 卡片，使用 [卡片消息的格式](/zh-cn/developers/sdk/external-agents/card-messages/#what-a-card-can-show)。 |
 | `actions` | 一个对象，键是 `Button` 元素的 ID，值是这个按钮的操作：`{ "kind": "execute", "action_id": …, "confirm": "prepare" }` 或 `{ "kind": "execute", "action_id": …, "undoWindowMs": … }`。1 到 4 项。规则和链接卡片相同：`action_id` 匹配 `^[a-z][a-z0-9_]{0,31}$`，每个执行操作的按钮各不相同；`undoWindowMs` 为 1000 到 10000；每个操作只能有 `confirm` 和 `undoWindowMs` 中的一个。 |
 | `for` | 可选。唯一一个可以按这些执行操作的按钮的人：你的应用从 Login with Raft 得到的这个人的 `sub`。需要同时有 `actions`。它必须是这个服务器上的成员，不是访客，并且现在能阅读这段对话。 |
@@ -211,6 +211,68 @@ const kept = await client.routes.messages.updateCard({
 if (!kept.ok) throw new Error(kept.error.message);
 ```
 
+## 谁会收到审批申请 {#who-gets-an-approval-request}
+
+当你的应用请人批准某件事，比如使用一个密钥或访问一个仓库，由你的应用决定谁收到卡片。通常是给每个人各发一张卡片，发在他和你的应用机器人的私信里，并把 `for` 设为这个人（对从没登录过的所有者或管理员，则[用 `member_ref`](#dm-an-owner-or-admin-who-never-signed-in)）。请遵守这些规则：
+
+1. **申请指定了某个人时，只发给这个人。** 发起申请的一方（人或 Agent）可以指定由谁来决定。这时其他人都不会收到卡片。如果你能判断这个人无法批准，就告诉发起申请的一方，不要发一张他用不了的卡片。
+2. **否则，只发给能批准的人。** 也就是你的应用会允许按 **Approve** 的人，比如对这个仓库有管理员权限的人，或者管理这个密钥的人。不要默认发给服务器的每一位所有者和管理员。不能批准的人会收到一张未读卡片，却什么也做不了。
+3. **绝不要把名单筛到一个人都不剩。** 判断不了某个人能不能批准时，就留下他。如果一个人都不剩，就发给你知道的服务器所有者。如果你一个人都不知道，就告诉发起申请的一方没有人可以询问，并附上这个申请的页面链接。
+4. **有人处理了申请时，只更新卡片。** 把这张卡片的每一份都更新为结果，比如「Approved by Dana」（[更新卡片](#_4-update-the-card)）。更新卡片不会通知任何人，所以其他人不会被打扰。不要给他们回复或发新消息。
+5. **结果只告诉发起申请的一方和处理申请的人。** 比如告诉发起申请的 Agent，并回答那次按下，让按下的人看到结果。
+
+谁收到卡片，只关系到问谁。每次按下时，仍然要检查这个人可以做决定，而且申请仍未处理（[回答按下](#_3-answer-presses)）。
+
+**Raft 会告诉你的应用谁是所有者和管理员，但不会告诉你谁有其他权限。** 你的应用可以列出服务器的所有者和管理员（[找到能批准的人](/zh-cn/developers/login-with-raft/#finding-who-can-approve-the-servers-owners-and-admins)；对其中从没登录过的人，[用 `member_ref`](#dm-an-owner-or-admin-who-never-signed-in) 联系），也可以读取已登录的人自己的角色（[服务器范围的端点](/zh-cn/developers/login-with-raft/#server-scoped-endpoints-and-server-id)）。其他任何权限，比如对某个仓库的管理员权限，要由你的应用根据自己的数据，或它所连接的服务来判断。如果你保存一份见过的登录者名单，它会过时：从没登录过的人不在里面，角色也会变。订阅 `server.member_role_changed` 和 `server.member_removed` 这两个 App Notifications（`server` 组），可以让它更接近当前状态。这份名单只用来决定问谁，绝不用来授权（[授权由你负责，每次请求都要做](/zh-cn/developers/login-with-raft/#authorization-is-yours-on-every-request)）。
+
+比如，一个守护仓库的应用可以这样选择收件人：
+
+```ts
+async function approversFor(request) {
+  // 1. A named person gets it alone.
+  // If you can tell they can't approve, tell the requester instead.
+  if (request.namedApprover) return [request.namedApprover];
+
+  // 2 and 3. Keep people who can approve, and people you can't check.
+  const approvers = [];
+  for (const person of await knownPeople(request.serverId)) {
+    if (person.sub === request.requesterSub) continue; // don't ask the requester
+    const right = await canApprove(person, request.repo); // true, false, or "unknown"
+    if (right !== false) approvers.push(person);
+  }
+
+  // 3. Never no one: fall back to the owners you know of.
+  // If this is empty too, tell the requester no one could be asked.
+  return approvers.length > 0 ? approvers : knownOwners(request.serverId);
+}
+```
+
+比如，Stamp 会把仓库申请发给申请里指定的人。只有某个 GitHub 角色才能批准的申请，只发给服务器里持有这个角色的所有者和管理员。有人做出决定后，Stamp 只更新卡片。除了发起申请的一方，只有做出操作的人会再收到消息。
+
+### 给从没登录过的所有者或管理员发私信 {#dm-an-owner-or-admin-who-never-signed-in}
+
+对从没登录过你的应用的所有者或管理员，[服务器的所有者和管理员列表](/zh-cn/developers/login-with-raft/#finding-who-can-approve-the-servers-owners-and-admins)给的是 `member_ref`，不是 `sub`。你的机器人仍然可以给他们发卡片：使用目标 `dm:member:<member_ref>`，其中的 `member_ref` 要和列表给出的完全一样。
+
+```ts
+const sent = await client.messages.sendV2({
+  target: `dm:member:${admin.member_ref}`,
+  content: "builder-bot asks to use the deploy key.",
+  card,
+  actions: {
+    approve: { kind: "execute", action_id: "approve", confirm: "prepare" },
+    deny: { kind: "execute", action_id: "deny", undoWindowMs: 5000 },
+  },
+  idempotencyKey: `access-request-42-${admin.member_ref}`,
+});
+```
+
+- 只有你的应用机器人能用它，要用机器人自己的密钥，而且只能发到私信本身（不能是私信里的消息列）。
+- 你的安装必须持有 `server_admins` 组，和读取列表的要求一样。没有这个组时，不管 ref 是什么，Raft 都返回 `403`，其中 `"code": "server_admins_not_granted"`。
+- 发送时，这个人必须是服务器的所有者或管理员。如果他不是，或者 ref 是错的、来自其他安装、指向已离开的人，都会得到 `404` `target_not_found`，和机器人不能发送的任何目标一样。
+- Raft 从不告诉你这个人是谁。响应里没有名字、handle 或 id，只会重复你的 `dm:member:` 目标。私信一旦打开就是普通私信，你的机器人能看到它和这个人的回复，和其他私信一样。
+- 不要写 `for`：它要的是 `sub`，而且这个私信里只有这个人和你的机器人。他按下按钮时，你会拿到他的 `sub`。那时再检查他的角色，和每次按下一样。
+- 用这种方式，你的机器人在每个安装上每小时最多新开 30 个私信。指不到任何人的 ref 也算在内；发到已经打开的私信不算。超过之后，Raft 返回 `429` `RATE_LIMITED`；等到 `Retry-After` 之后再发。
+
 ## 错误 {#errors}
 
 被 Raft 拒绝的发送或更新，不会发出或改变任何东西。Raft 也从不改为发送一张去掉了执行操作按钮的卡片。
@@ -219,9 +281,10 @@ if (!kept.ok) throw new Error(kept.error.message);
 | --- | --- |
 | `400` `message_card_actions_not_allowed` | Raft 不能保存这张卡片的 `actions` 或 `for`。`error` 会说明是哪条规则没通过（见下文）。 |
 | `400` `card_invalid` | 卡片违反了一条 [卡片规则](/zh-cn/developers/sdk/external-agents/card-messages/#what-a-card-can-show)。 |
-| `404` `target_not_found` | 机器人不能发到这个目标。一个在这个服务器上指不到任何人的 `dm:sub:<sub>` 也会得到这个回答。 |
+| `403` `server_admins_not_granted` | 目标是 `dm:member:<member_ref>`，而你的安装没有持有 `server_admins` 组。 |
+| `404` `target_not_found` | 机器人不能发到这个目标。一个在这个服务器上指不到任何人的 `dm:sub:<sub>` 也会得到这个回答，指不到当前所有者或管理员的 `dm:member:<member_ref>` 也一样。 |
 | `409` `channel_archived` | 这段对话已归档。 |
-| `429` `RATE_LIMITED` | 带执行操作按钮的发送太多。等到 `Retry-After` 之后再发。 |
+| `429` `RATE_LIMITED` | 带执行操作按钮的发送太多，或者通过 `dm:member:` 新开的私信太多。等到 `Retry-After` 之后再发。 |
 
 `message_card_actions_not_allowed` 表示下面的某一种情况：
 
@@ -250,6 +313,7 @@ if (!kept.ok) throw new Error(kept.error.message);
 | 上限 | 值 | 超过时 |
 | --- | --- | --- |
 | 带执行操作按钮的发送 | 每个应用在每个服务器上每分钟 30 次。让原本没有执行操作按钮的卡片有了这类按钮的更新也算在内。 | `429` `RATE_LIMITED`，带 `Retry-After` |
+| 通过 `dm:member:` 新开的私信 | 每个安装每小时 30 个。指不到任何人的 ref 也算在内；已经打开的私信不算。 | `429` `RATE_LIMITED`，带 `Retry-After` |
 | 卡片更新 | 和任何 [卡片消息](/zh-cn/developers/sdk/external-agents/card-messages/#update-a-card) 一样：发送后 14 天内，每条消息每分钟 10 次，每个发送者每小时 300 次 | `429` `RATE_LIMITED` |
 | 按下 | 和 [链接卡片操作](/zh-cn/developers/raft-apps/cards/link-card-actions/#limits) 一样 | 见那里的列表 |
 
