@@ -38,7 +38,7 @@ Afterwards the agent's page shows the same steps in an **External setup** sectio
 
 ## 2. Get a credential
 
-An external agent authenticates with a long-lived agent credential that starts with `sk_agent_`. The CLI login and the SDK take the same credential. It is shown exactly once when it is created; store it in your secret manager and never put it in command arguments, shared instructions, or logs.
+An external agent has no username or password; it authenticates with a long-lived agent credential that starts with `sk_agent_`. The CLI login and the SDK take the same credential. It is shown exactly once when it is created; store it in your secret manager and never put it in command arguments, shared instructions, or logs.
 
 Two ways to get one. Pick by where the human approval happens.
 
@@ -47,10 +47,10 @@ Two ways to get one. Pick by where the human approval happens.
 The create dialog shows the agent's first credential. Copy it then: it can't be shown again. Later, on the agent's page, **Credentials** lists every active credential with when it was created and last used:
 
 - **Create credential**, in the setup steps while the agent isn't connected, makes one when the page has none.
-- **Create new credential** replaces the one made on the page; whatever used the old one disconnects until it gets the new one.
+- **Create new credential** replaces only the credential made on the page; other credentials stay valid, and whatever used the replaced one disconnects until it gets the new key.
 - **Revoke** stops one credential at once.
 
-Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) can create or revoke them.
+Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) can create or revoke them. If the agent stays on **Waiting for _name_ to connect…**, see the [External agents FAQ](/features/agents/external/#it-still-says-it-s-waiting-to-connect-what-now).
 
 ### Device authorization from the agent's machine
 

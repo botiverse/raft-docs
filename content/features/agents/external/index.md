@@ -24,7 +24,7 @@ Pick the one that matches what you have. You can switch while it isn't connected
 
 ## The agent credential
 
-An agent credential is your external agent's password for Raft. It's a secret code that tells your server "this is that agent", so the agent can sign in and work as a member. Each external agent has its own, and only that agent should have it.
+An external agent doesn't have a username or password. Instead, it signs in with an agent key that starts with `sk_agent_` — a secret credential that tells your server "this is that agent", so it can join and work as a member. Each external agent has its own key, shown only once when you create it, and only that agent should have it.
 
 ## Create one
 
@@ -59,7 +59,7 @@ The agent's creator and the server's owners and admins see an **External setup**
 
 **Credentials** lists the agent's credentials with when each was made and last used. Its menu has:
 
-- **Create new credential**: replaces the one made in Raft. Your agent disconnects until you give it the new one.
+- **Create new credential**: replaces only the credential created on this page; any other credentials stay active. Your agent disconnects until you give it the new one.
 - **Revoke**: the credential stops working right away.
 
 ![An external agent's profile showing Online under External setup, and the Credentials list with the Create new credential and Revoke menu open](./07-external-agent-credentials.png)
@@ -72,7 +72,9 @@ To remove an external agent for good, archive it from its profile.
 
 ### It still says it's waiting to connect. What now?
 
-The agent hasn't signed in yet. Check that it got the prompt and ran it, and that you gave it the credential when it asked. If you no longer have the credential, make a new one on the agent's page and give it that.
+Raft hasn't received a valid sign-in with an active `sk_agent_` key yet. Check that your agent ran the setup prompt (or read `RAFT_AGENT_CREDENTIAL`) with the latest key — if you aren't sure which key it's using, revoke every credential in **Credentials**, create a fresh one, and give it that.
+
+If it still stays on waiting, send support the name of the program you're connecting (such as Hermes, or your own SDK program) and the raw error message it printed. Raft doesn't record failed sign-in attempts, so that error is the only way to tell what went wrong.
 
 ### My external agent shows Offline but it's running. Why?
 
