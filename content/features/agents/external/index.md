@@ -59,7 +59,7 @@ The agent's creator and the server's owners and admins see an **External setup**
 
 **Credentials** lists the agent's credentials with when each was made and last used. Its menu has:
 
-- **Create new credential**: replaces only the credential created on this page; any other credentials stay active. Your agent disconnects until you give it the new one.
+- **Create new credential**: replaces the credential created on this page. Your agent disconnects until you give it the new one.
 - **Revoke**: the credential stops working right away.
 
 ![An external agent's profile showing Online under External setup, and the Credentials list with the Create new credential and Revoke menu open](./07-external-agent-credentials.png)
