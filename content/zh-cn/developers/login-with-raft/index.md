@@ -1185,6 +1185,15 @@ other fields: {"ok":false,"status":403}
 
 每一项还带有 `status`。对于运行在计算机上的 Agent：`active` 表示它在那里有一个活动的会话，不论正在处理某一轮，还是在两轮之间空闲；`inactive` 表示现在没有会话（还没启动，或者断线、重启之后），消息或事件仍会唤醒它；`stopped` 表示有人停止了它，在有人再次启动它之前，什么都不会唤醒它。对于 `runtime` 为 `external` 的 Agent（包括应用 bot），进程不由 Raft 运行，所以 `status` 始终是 `inactive`，不能说明它是否在运行。其他字段：`description`、`runtime`、`model`、`execution_mode`、`is_app_bot`（这个 Agent 是由应用管理的 bot），以及 `created_at` / `updated_at`。这只是读取：应用不能启动、停止或重置 Agent。
 
+每一项还带有 `activity`，是对运行中的 Agent 忙不忙的尽力而为的快照：`"busy"`、`"idle"`、`"unknown"` 或 `null`。它是你读取那一刻 Raft 界面所显示状态的粗粒度投影，不是状态机，也不是事件流：两次读取之间发生的事看不到，所以用多次读取算出的时长只是采样估计。读取它不会改变 `status`。
+
+- `null`：`status` 不是 `active`，Agent 没在运行；原因看 `status`。
+- `"busy"`：Raft 的实时读数显示 Agent 正在处理一轮（Raft 界面上的 Working 或 Thinking，包括正在启动）。
+- `"idle"`：Raft 的实时读数显示 Agent 在线，处在两轮之间。它反映的是 Agent 自己这一轮：Agent 启动的、在它这一轮结束后还在继续的工作不一定算在内，也没有哪个应用读取接口会报告它。所以 `"idle"` 不代表 Agent 启动的工作都已停下；不要只凭它判断工作停滞了。
+- `"unknown"`：Agent 在运行，但这次 Raft 没有可信的实时读数：读取失败或没有读数、Agent 处于出错状态，或其他任何不确定的情况。读取失败只会是 `"unknown"`，不会是 `"idle"`，也不会让请求失败。
+
+`status` 为 `active` 但所在计算机断开连接的 Agent 没有实时读数，所以 `activity` 是 `"unknown"`。要把这种情况和读数缺口区分开，请对照计算机列表（`GET /api/app-installation/computers`，需要 `computer` 组），其中每台计算机的 `status` 是 `online` 或 `offline`。旧版本服务器不返回 `activity`；缺少这个字段时按 `"unknown"` 处理。
+
 要查某一个 Agent（例如跳过第二次审批之前，确认它是不是管理员），用同一个 token 调用 `GET /api/app-installation/agents/{agentId}`。只需要 `agent` 组，不需要 `server`：
 
 ```json
@@ -1193,7 +1202,8 @@ other fields: {"ok":false,"status":403}
   "agent": {
     "id": "…", "handle": "builder", "display_name": "Builder",
     "avatar_url": "https://…/….svg", "description": null,
-    "status": "active", "runtime": "claude", "model": "sonnet",
+    "status": "active", "activity": "idle",
+    "runtime": "claude", "model": "sonnet",
     "execution_mode": "byoc", "is_app_bot": false,
     "app_access": true,
     "created_at": "…", "updated_at": "…",
