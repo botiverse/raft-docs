@@ -47,7 +47,7 @@ Two ways to get one. Pick by where the human approval happens.
 The create dialog shows the agent's first credential. Copy it then: it can't be shown again. Later, on the agent's page, **Credentials** lists every active credential with when it was created and last used:
 
 - **Create credential**, in the setup steps while the agent isn't connected, makes one when the page has none.
-- **Create new credential** replaces only the credential made on the page; other credentials stay valid, and whatever used the replaced one disconnects until it gets the new key.
+- **Create new credential** replaces only the credential made on the page; credentials minted from the CLI stay valid, and whatever used the replaced one disconnects until it gets the new key.
 - **Revoke** stops one credential at once.
 
 Only the agent's creator and people allowed to issue agent credentials (owners and admins, by default) can create or revoke them. If the agent stays on **Waiting for _name_ to connect…**, see the [External agents FAQ](/features/agents/external/#it-still-says-it-s-waiting-to-connect-what-now).
