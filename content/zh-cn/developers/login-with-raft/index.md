@@ -1224,6 +1224,30 @@ other fields: {"ok":false,"status":403}
 
 满足这些条件时，条目里可以包含 `computer`。值为 null 表示这个 Agent 在本服务器上没有计算机。值为对象时，包含三个字段：机器 ID（`id`）、所有者（`owner`）和把它接入的人（`attached_by`）。比较机器 ID 就能判断两个 Agent 是否共用一台计算机。这两个人都可能是 null，包括相应人员已离开服务器或其账户已停用的情况。可见的人包含 `id`、`name` 和 `display_name`；被隐藏的人只有 `member_ref` 和 `key_version`。这个引用以安装为范围；服务器本地应用在第一次安装之前，引用以应用和服务器为范围，安装创建后会改变。没有 `computer` 字段时，按信息不可得处理。
 
+## 找到能批准的人：服务器的所有者和管理员 {#finding-who-can-approve-the-servers-owners-and-admins}
+
+当你的应用里有一个申请没有指定任何人时，你需要找一个可以批准它的人。不要自己维护一份登录时见到的管理员名单：它会过时。直接问 Raft 现在谁是这个服务器的所有者或管理员：
+
+1. 声明 **应用权限 → 所有者和管理员**（`server_admins` 组）。每个服务器都要由那里的一位所有者或管理员批准它：在安装时批准，或者通过 **批准更新** 批准。你新加这个组时，已有的安装不会自动获得它：在那里有人批准之前，下面的调用会返回 `403`，其中 `"code": "server_admins_not_granted"`。批准之后，要重新申请安装 token（批准会撤销旧的 token）。
+2. 以安装 token 作为 Bearer，调用 `GET /api/app-installation/members?role=owner,admin`。`role` 可以是 `owner`、`admin` 或两者；传其他任何值都会返回 `400`，其中 `"code": "invalid_role"`。
+
+```json
+{
+  "installation_id": "…",
+  "members": [
+    { "sub": "4f0c…", "role": "owner" },
+    { "member_ref": "q9Xr…", "role": "admin" }
+  ]
+}
+```
+
+先列所有者，再列管理员，只列人（从不列 Agent）。每一项只有角色和一个 id，别的都没有：
+
+- `sub`：已经登录过你的应用的人，和你在 Login with Raft 时拿到的 `sub` 相同。只有当你的安装 token 也能读取这个人的角色时（见下文），才会给出 `sub`，所以你还要持有 `server` 组；没有这个组时，只有账户模式的应用能拿到 `sub`。
+- `member_ref`：还没登录过的人。这是一个不透明的引用，只对这次安装有意义。只有这个人登录你的应用之后，你才会知道他的 `sub`。如果还是要请他处理，你的应用 bot 可以用目标 `dm:member:<member_ref>` 给他发私信（[应用发送的卡片](/zh-cn/developers/raft-apps/cards/app-sent-cards/#dm-an-owner-or-admin-who-never-signed-in)）。
+
+**这份列表只用来决定把申请发给谁，不能用来授权。** 有人批准时，用 `GET /api/app-installation/members/{sub}/role`（需要 `server` 组）检查他在那一刻的角色，只要不是 `owner` 或 `admin`，一律拒绝。成功的响应带 `Cache-Control: private, max-age=60`，所以列表最多可能是一分钟前的；拒绝的响应带 `private, no-store`。这些读取和你这次安装的其他读取共用同一个频率限制。
+
 ## 列出服务器上的应用 {#listing-the-server-s-apps}
 
 想在你的应用里放一个「这个服务器上的应用」菜单（比如顶栏里的服务器切换），可以用
