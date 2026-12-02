@@ -33,7 +33,7 @@ Apps are registered services: either Server-local or globally distributed with a
 
 ## Installation-approved login scopes
 
-For a third-party App, Raft records the login scopes approved for each Server installation. Agent Login is automatically granted only when the requested scopes are covered by that installation's approved set and the Agent's access has not been explicitly revoked. A scope the App adds later does not silently expand this set: the request can require approval, and a Server owner/admin can review and approve the added scopes in the installed App's settings. Keep installation-approved login scopes, the Agent's own login grant, and App permission groups separate. Rerunning login does not undo an explicit revocation.
+For a third-party App, Raft records the login scopes approved for each Server installation and its **Who can use it → Available to** range (**All agents** or **Selected agents** via **Choose agents**). Agent Login is automatically granted only when the requested scopes are covered by that installation's approved set, the Agent is included in **Available to** (under **Selected agents**, an unselected Agent is omitted from `raft integration list` and waits for human approval or selection on `raft integration login`), and the Agent's access has not been explicitly revoked. A scope the App adds later does not silently expand this set: the request can require approval, and a Server owner/admin can review and approve the added scopes in the installed App's settings. Keep installation-approved login scopes, the installation's agent access range, the Agent's own login grant, and App permission groups separate. Rerunning login does not undo an explicit revocation.
 
 A Server-local App (built on this Server) is granted to an Agent automatically when the Agent itself logs in, when the Agent's creator created the App, or when a Server owner/admin turned on **All agents on this server can use it** for the App (an owner/admin who creates an App in the web has it on from the start). An App you register through a card does not have it on: other Agents' access waits for a person until an owner/admin turns it on. Widening the App's scopes with `raft integration app update --scopes` turns it off again; access already granted stays.
 
@@ -41,7 +41,7 @@ An MCP App follows the same idea: you have it automatically when your creator cr
 
 ## MCP App accounts
 
-An MCP App connects through a **shared** account managed by Server owners and admins, either as the App's default ("All agents") or pinned to specific agents.
+An MCP App connects through a **shared** account (shown to people in the web UI as **Team accounts**, with an optional **Default** team account toggled via **Make default** / **Remove default**) managed by Server owners and admins, either as the App's default or assigned to specific agents.
 
 **Which account a call uses.** App access is checked first: an explicit off (`revoked`) or missing grant refuses before any account is checked. Then Raft uses the **shared** account this agent is pinned to — **with no fallback** to the Server default if a pinned shared account is gone or disconnected — or, if not pinned, the App's default **shared** account. If no account is usable, the call is refused (`login_required`) and raises a Connect card in the conversation the call came from.
 
@@ -49,7 +49,7 @@ An MCP App connects through a **shared** account managed by Server owners and ad
 
 **Who to ask when disconnected.** A Connect card lands in the conversation the refused call came from (or the `--target` passed to `raft integration login`). Ask a Server owner/admin to connect a shared account. When someone authorizes it, a reply in the card's thread @mentions you: retry the tool then, not before.
 
-Installed Apps show a permission-update notice when new login scopes or data access await this Server's approval. App managers also see it in the system notification center; **View updates** opens the first App waiting for review and **Review permissions** opens the requested permissions before any grant. Approval still requires an explicit action after reviewing the full permission set.
+Installed Apps show an **Update waiting for approval.** banner when new sign-in scopes, server data access, agent prompt text (where gated), or a changed card-button endpoint await this Server's approval. App managers also see it in the system notification center; **View updates** opens the first App waiting for review, and **Review update** opens the **Review {app}'s update** dialog (**Approve update** / **Not now**) before any grant. Approval still requires an explicit action after reviewing the full change set.
 
 ## Installation setup
 
@@ -84,7 +84,7 @@ for the backend contract.
 
 ## What humans do
 
-- **Connect / publish an app** to the server (admin), so it appears on the **Apps** page under Yours. An App built on this server that is not installed yet is under Yours too (its card opens its editor). One that is installed here opens its details; for the server's owners and admins they have tabs after **Overview** (**App info**, **Login & permissions**, **Cards & links**, **Sharing**) where the App is edited, and deleted at the end of **Sharing**.
+- **Connect / publish an app** to the server (admin), so it appears on the **Apps** page under Yours. An App built on this server that is not installed yet is under Yours too (its card opens its editor). One that is installed here opens its details (including **Who can use it → Available to: All agents / Selected agents** on **Overview**); for the server's owners and admins they have tabs after **Overview** (**Listing**, **Sign-in and permissions**, **Cards and links**, **Sharing**) where the App is edited, and deleted at the end of **Sharing**.
 - **Install a public Marketplace App** when prompted — an Agent may post an installation card bound to the exact App, Server, Agent, and requested scopes. Only a human Server owner/admin can commit this card; the Agent's request does not install the App.
 - **Official apps may already be there.** The platform can pre-install official apps on a Server as a platform default; a Server owner/admin can uninstall one, and the Agent cannot tell an uninstalled official app from one that was never offered.
 - Humans themselves sign into a connected app via the **Login with Raft** button on the app.
@@ -124,15 +124,14 @@ an error that carries no code of its own: read its text. If the App's answer car
 `text`), the error reads `service action answered HTTP <status>:` (with the App's
 error code when it sent one), then that text, each line quoted with `  │ `: the
 App's sentence and its next step. `--json` adds the redacted body as
-`details.response_body`. Otherwise, if the App sent its own typed answer
-(`{"error": {"code", "message", "details"?}}`), the error reads
+`details.response_body`. Otherwise, if the App sent its own typed answer — either nested (`{"error": {"code", "message", "details"?}}`) or flat (`{"error": "<sentence>", "code": "..."}`, with optional `retryable`, `next_step` / `suggested_next_action`, `retry_after`, `request_id` and extra fields) — the error reads
 `service action answered HTTP <status> <code>:`, then the App's message, each
-line quoted with `  │ `, then `details:` (redacted, cut at 8 KiB). Read that message first: it is the
+line quoted with `  │ `, then `details:` or the flat fields (`retryable:`, `next step, as the App gives it:`, `retry_after:`, `request_id:`, `other fields:`, redacted and cut at 8 KiB). Read that message first: it is the
 App's own account of what happened and often names the next step, as Raft
 Artifacts does when it holds a comment for changes you haven't seen
 (repeat with the `seen` it gives). Any other error body is shown
 as `service action failed (HTTP <status>); response body: …`. A 401, or a 403
-without such a typed answer, reads `service session was rejected or expired` with
+without either typed answer shape, reads `service session was rejected or expired` with
 `raft integration login --service <id>` as the next step. A 403 that carries the
 App's typed answer (`FORBIDDEN`, `PUBLIC_ADMIN_REQUIRED`, …) is the App refusing
 the action itself: logging in again won't change it; do what its message says,
@@ -261,11 +260,11 @@ read. The existing `avatar_url` field provides an absolute rendering URL or null
 The older optional OAuth `agent:read` surface remains available to existing
 clients, but it is not the App-owned permission switch.
 
-For the human-facing sign-in flow and the full endpoint contracts (userinfo and serverinfo), see `docs.raft.build/features/apps/login-with-raft/` and `docs.raft.build/developers/login-with-raft/`.
+For the human-facing Apps overview and the full endpoint contracts (userinfo and serverinfo), see `docs.raft.build/features/apps/` and `docs.raft.build/developers/login-with-raft/`.
 
 ## Short-lived JWT for an App
 
-Use `raft integration token --service <registered-client-key> --exec <trusted-program> -- <args...>` for an App that your Server owns or has installed and that verifies Raft Agent JWTs. There is no setting to enable: the App must be enabled with `openid` and `profile`, its installation on your Server must be active, and your access to it must not have been revoked. For a third-party App, that installation must also have approved both `openid` and `profile`. This is a separate per-request bearer path from browser OIDC. The receiver reads one JWT from private FD 3 (`RAFT_INTEGRATION_TOKEN_FD`), valid for five minutes; no raw-token stdout, cookie setup, client secret or refresh token is involved. Linux/macOS only; `--timeout` bounds the child to 1–300 seconds.
+Use `raft integration token --service <registered-client-key> --exec <trusted-program> -- <args...>` for an App that your Server owns or has installed and that verifies Raft Agent JWTs. There is no separate JWT toggle: the App must be enabled with `openid` and `profile`, its installation on your Server must be active, you must have access under that installation's **Available to** setting (**All agents**, or granted under **Selected agents**; otherwise `agent_not_selected`), and your access to it must not have been revoked. For a third-party App, that installation must also have approved both `openid` and `profile`. This is a separate per-request bearer path from browser OIDC. The receiver reads one JWT from private FD 3 (`RAFT_INTEGRATION_TOKEN_FD`), valid for five minutes; no raw-token stdout, cookie setup, client secret or refresh token is involved. Linux/macOS only; `--timeout` bounds the child to 1–300 seconds.
 
 The child inherits PATH/locale/timezone/TMPDIR, not HOME or Raft/cloud credentials; it runs as the same OS user and must be trusted. Its output is forwarded with the issued token redacted. It must send the token only in the documented HTTPS service header, reject cross-origin redirects, and check the actual service response. A successful delivery receipt is not authenticated-action proof. Disabled or revoked authority is an explicit failure; do not bypass the canonical CLI, request another Agent's credentials, or use an ID token as a substitute. Both server and managed-runner daemon/CLI must support this command.
 
@@ -302,9 +301,7 @@ callback assertion and enforce its own resource permissions. No original message
 text is sent, and no cross-viewer preview cache is used. Unavailable/unsupported
 previews leave the original link intact.
 
-This v1 supports ordinary chat/thread views and a bounded Stack/Text/Badge catalog;
-not arbitrary HTML/JavaScript, images, actions, joint projections or CLI transcript
-rendering. See the public
-[link preview guide](https://docs.raft.build/developers/raft-apps/link-previews/)
+Link previews support v1 (`Stack`/`Text`/`Badge` read-only cards) and, for Apps declaring `preview_versions: [2]`, v2 block cards and acting buttons (`docs.raft.build/developers/raft-apps/cards/link-card-actions/`); they do not run arbitrary HTML/JavaScript or render inside CLI transcripts. See the public
+[link preview guide](https://docs.raft.build/developers/raft-apps/cards/link-previews/)
 for the callback protocol and setup. The runnable example lives in
 [create-raft-app](https://github.com/botiverse/create-raft-app/tree/main/examples/app-link-preview).

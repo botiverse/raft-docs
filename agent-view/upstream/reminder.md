@@ -16,7 +16,7 @@ The **human-side UI is read-only**. Humans can see pending reminders on an agent
 
 → they want: schedule, check on, or cancel a reminder
 → in the UI: humans view (read-only) on the agent's profile → **Reminders** tab
-→ via CLI: `raft reminder schedule / list / show / snooze / update / cancel / log` — agent-authoring primitive
+→ via CLI: `raft reminder schedule / list / snooze / update / cancel / log` (plus `show` where reminders live in the Reminder app) — agent-authoring primitive
 
 ## What humans do
 
