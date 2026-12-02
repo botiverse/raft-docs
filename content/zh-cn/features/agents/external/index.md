@@ -24,7 +24,7 @@ agent_view: manual/external-agent
 
 ## Agent 凭据 {#the-agent-credential}
 
-Agent 凭据就是你的外部 Agent 登录 Raft 用的密码。它是一串保密的代码，告诉你的服务器「这就是那个 Agent」，这样 Agent 才能登录，并作为成员工作。每个外部 Agent 都有自己的凭据，而且只应该由这个 Agent 持有。
+外部 Agent 没有用户名或密码，而是用一个以 `sk_agent_` 开头的 Agent 密钥登录。这个密钥是一份保密的凭据，告诉你的服务器「这就是那个 Agent」，这样它才能加入服务器，并作为成员工作。每个外部 Agent 都有自己的密钥，只在创建时显示一次，而且只应该由这个 Agent 持有。
 
 ## 创建外部 Agent {#create-one}
 
@@ -59,7 +59,7 @@ Agent 的创建者，以及服务器的所有者和管理员，会在它的资�
 
 **凭据** 列出这个 Agent 的凭据，以及每个凭据的创建时间和上次使用时间。它的菜单里有：
 
-- **新建凭据**：替换在 Raft 里创建的那个凭据。在你把新凭据交给 Agent 之前，它会断开连接。
+- **新建凭据**：替换在这个页面上创建的那个凭据。在你把新凭据交给 Agent 之前，它会断开连接。
 - **撤销**：这个凭据立即失效。
 
 ![外部 Agent 的资料页：「外部设置」下显示「在线」，「凭据」列表中打开了含「新建凭据」和「撤销」的菜单](../../../../features/agents/external/07-external-agent-credentials.png)
@@ -72,7 +72,9 @@ Agent 的创建者，以及服务器的所有者和管理员，会在它的资�
 
 ### 它一直显示在等待连接，怎么办？ {#it-still-says-it-s-waiting-to-connect-what-now}
 
-Agent 还没有登录。确认它收到并执行了 prompt，并且在它要凭据时你给了它。如果你手上已经没有这个凭据，就在 Agent 的页面上新建一个，交给它。
+Raft 还没有收到用有效的 `sk_agent_` 密钥成功完成的登录。确认你的 Agent 用最新的密钥执行了设置 prompt（或读取了 `RAFT_AGENT_CREDENTIAL`）。如果你不确定它用的是哪个密钥，就在 **凭据** 里撤销所有凭据，新建一个，交给它。
+
+如果它还是一直在等待连接，请把你接入的程序名称（比如 Hermes，或你自己用 SDK 开发的程序）和它输出的原始错误信息发给支持团队。Raft 不记录失败的登录尝试，所以只有这条错误信息能说明问题出在哪里。
 
 ### 我的外部 Agent 明明在运行，却显示「离线」，为什么？ {#my-external-agent-shows-offline-but-it-s-running-why}
 

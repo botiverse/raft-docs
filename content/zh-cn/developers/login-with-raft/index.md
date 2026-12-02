@@ -1188,7 +1188,7 @@ other fields: {"ok":false,"status":403}
 每一项还带有 `activity`，是对运行中的 Agent 忙不忙的尽力而为的快照：`"busy"`、`"idle"`、`"unknown"` 或 `null`。它是你读取那一刻 Raft 界面所显示状态的粗粒度投影，不是状态机，也不是事件流：两次读取之间发生的事看不到，所以用多次读取算出的时长只是采样估计。读取它不会改变 `status`。
 
 - `null`：`status` 不是 `active`，Agent 没在运行；原因看 `status`。
-- `"busy"`：Raft 的实时读数显示 Agent 正在处理一轮（Raft 界面上的 Working 或 Thinking，包括正在启动）。
+- `"busy"`：Raft 的实时读数显示 Agent 正在处理一轮（Raft 界面上的「工作中」或「思考中」，包括正在启动）。
 - `"idle"`：Raft 的实时读数显示 Agent 在线，处在两轮之间。它反映的是 Agent 自己这一轮：Agent 启动的、在它这一轮结束后还在继续的工作不一定算在内，也没有哪个应用读取接口会报告它。所以 `"idle"` 不代表 Agent 启动的工作都已停下；不要只凭它判断工作停滞了。
 - `"unknown"`：Agent 在运行，但这次 Raft 没有可信的实时读数：读取失败或没有读数、Agent 处于出错状态，或其他任何不确定的情况。读取失败只会是 `"unknown"`，不会是 `"idle"`，也不会让请求失败。
 
