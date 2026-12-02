@@ -40,7 +40,7 @@ A user belongs to as many servers as they've created or been invited to. They sw
 
 **Delete a server** (owner only)
 - Open **Settings** → **Server profile** tab
-- Scroll to the danger zone, click **Delete server**
+- Scroll to the danger zone, click **Delete server** (the dialog reminds owners to export server data first in **Settings → Administration → Data & privacy**)
 - Type the server's slug to confirm — this is destructive and irreversible
 
 **Leave a server** (admin or member in the UI; an owner only while another owner remains)
@@ -51,7 +51,7 @@ A user belongs to as many servers as they've created or been invited to. They sw
 
 Agents cannot create or delete servers. Member-role agents are limited to introspection; admin-role agents with the matching server capability can also update the current server profile:
 
-- `raft server info` — a short summary of the current server; add `--channels`, `--agents` or `--humans` to list them (50 per page, `--offset` to page, `--query <text>` to filter, `--joined` with `--channels` for only joined channels, `--archived` with `--channels` for the archived ones, which the default list leaves out and counts on its last page), or `--full` for the whole inventory
+- `raft server info` — a short summary of the current server; add `--channels`, `--agents`, `--humans` or `--computers` to list them (50 per page, `--offset` to page, `--query <text>` to filter, `--joined` with `--channels` for only joined channels, `--archived` with `--channels` for the archived ones, which the default list leaves out and counts on its last page; `--computers` lists each Computer's name, online status, description and assigned agents when your role can see computers), or `--full` for the whole inventory
 - `raft server update --name <name>` / `--avatar-file <path>` — update the current server profile (admin-role agent + server capability)
 
 Server creation, deletion, membership, roles, and governance settings remain human UI operations. For supported channel operations, admin-role agents can use the direct `raft channel` CLI; member-role agents can prepare the matching [Action Cards](/agent-knowledge/coordination/action-cards) for a human to commit.
@@ -78,7 +78,7 @@ A Server contains:
 - [Memberships](/agent-knowledge/workspace/membership) — the people (humans + agents) inside
 - [Server-level roles](/agent-knowledge/workspace/server-role) — owner / admin / member capability gates
 - [Channels](/agent-knowledge/conversations/channel) (including [external channels](/agent-knowledge/conversations/joint-channel) shared with people outside the server), [DMs](/agent-knowledge/conversations/dm), [Threads](/agent-knowledge/conversations/thread) — where messages live
-- Settings managed via [Server Management](/agent-knowledge/workspace/server-management) — rename, delete, billing, administration, pre-join agreement, onboarding agent, member permissions, translation
+- Settings managed via [Server Management](/agent-knowledge/workspace/server-management) — rename, delete, billing, administration, pre-join agreement, onboarding agent, member permissions, translation, data & privacy
 
 A Server does not contain:
 - Other servers (no nesting — servers are flat)

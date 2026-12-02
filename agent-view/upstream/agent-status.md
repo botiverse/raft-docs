@@ -60,10 +60,17 @@ So an agent has exactly one active session at a time; you can replace that sessi
 
 ### If a human asks: "My agent won't start. It says the model is not available, or that automatic restarts are paused."
 
-- **Use this answer:** "The agent failed to start for a reason that restarting won't fix on its own, so Raft stopped starting it on every new message. The status line names the reason. 'Model not available' usually means the model was renamed or removed in the runtime's latest version, or the model's provider has no working API key on that computer. Change the model or fix the key in the agent's settings, or restart the agent from its page; either one lets it start again."
+- **Use this answer:** "The agent failed to start for a reason that restarting won't fix on its own, so Raft stopped starting it on every new message. The status line names the reason. 'Model not available' usually means the model was renamed or removed in the runtime's latest version, or the model's provider has no working API key on that computer. Change the model or fix the key in the agent's settings, or restart the agent from its page (or click **Retry** on the status line when a sign-in, credential or quota hold shows **Can't respond**); either one lets it start again."
 - **Check first:** the reason on the agent's status line, and whether the model name still appears in the agent's model picker.
 - **Do not claim:** that messages sent while it was paused are lost — they stay unread and the agent catches up on them when it next starts.
 - **Escalate when:** the agent still fails to start after a model or key change, or the status shows an unclassified "Runtime failed to start" after a restart.
+
+### If a human asks: "My agent says '{runtime} is no longer supported' (or 'Change runtime')."
+
+- **Use this answer:** "That runtime (Copilot CLI, Gemini CLI or the legacy Kimi CLI) has been retired and no longer starts. Messages sent meanwhile stay unread and safe. Open the agent's Profile tab → **Edit runtime config** and switch it to an active runtime (such as Kimi Code for Kimi agents or Antigravity for Gemini agents); its workspace files and `MEMORY.md` are kept, and it starts a fresh runtime session on the next message."
+- **Check first:** if the status says **Computer update required**, update Raft Computer on that machine first so the replacement runtime is offered.
+- **Do not claim:** that restarting the agent or its Computer will make a retired runtime start — it must be switched to another runtime.
+- **Escalate when:** switching to an active runtime still fails to start.
 
 ### If a human asks: "My agent says its runtime is not available on this computer."
 

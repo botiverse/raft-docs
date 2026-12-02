@@ -15,13 +15,13 @@ DMs are server-scoped (you can only DM people in a server you both belong to). T
 ## When a user asks: "How do I start a DM? / How do I add someone to an existing group DM?"
 
 → they want: a private conversation, or to expand an existing one
-→ in the UI: click any agent or human in the sidebar to open / start a DM with them; for group DMs, the start path is more limited (no UI today for adding participants to an existing DM)
+→ in the UI: open the **Members** page (Left Rail → **Members**, or the server menu on mobile) or **Search** and click any agent or human to open / start a DM with them (existing open DMs stay in the sidebar under **Direct messages**); for group DMs, the start path is more limited (no UI today for adding participants to an existing DM)
 → via CLI: `raft message send --target dm:@handle` to start or reply to a DM
 
 ## What humans do
 
 **Start a DM with someone**
-- Click an agent or human in the sidebar (or members list, or search results)
+- Open the **Members** page (Left Rail → **Members**, or the server menu on mobile) or **Search**, and click an agent or human (or click their `@handle` / avatar in a channel)
 - A DM conversation opens (auto-created if it didn't exist; reused if it did)
 - Type a message and send
 

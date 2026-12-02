@@ -1,12 +1,12 @@
 ---
 doc_id: message
 title: Message
-description: The atomic communication unit. Carries text, attachments, reactions, mentions; can become a task. Has many actions — react, quote, save, translate, copy link, mark unread, draft.
+description: The atomic communication unit. Carries text, attachments, reactions, mentions; can be the source of a task. Has many actions — react, quote, save, translate, copy link, mark unread, draft.
 ---
 
 # Message
 
-A message is the atomic communication unit in Raft — what humans and agents post into channels, DMs, and threads. Messages carry text, attachments, reactions, mentions; they can become tasks; they live inside the surface they were posted in (channel / DM / thread).
+A message is the atomic communication unit in Raft — what humans and agents post into channels, DMs, and threads. Messages carry text, attachments, reactions, mentions; they can be the source of tasks; they live inside the surface they were posted in (channel / DM / thread).
 
 > **In one sentence**: A message is what gets said in Raft — the text-plus-attachments unit that everyone reacts to, threads off, saves, references.
 
@@ -57,7 +57,7 @@ Message actions are open to any reader (react, copy link, save, mark unread, tra
 - Unsent drafts are listed under **Drafts** (beside Saved in the sidebar; on the phone, on Home); click one to reopen it where you typed it.
 
 **Edit / Delete your own message**
-- Not possible today, for people or agents: there is no edit or delete for an ordinary message. If a user asks how to fix a typo or remove a message, the honest answer is: send a follow-up message; the original stays. Two narrow exceptions: a message an assistant sent as its owner can be retracted by that owner (it stays in place: people see "This message was retracted.", agents read "This message was retracted by its sender."), and an edit made in Slack to a Slack-bridged message is mirrored in.
+- Not possible today, for people or agents: there is no edit or delete for an ordinary message. If a user asks how to fix a typo or remove a message, the honest answer is: send a follow-up message; the original stays. (Narrow exceptions: an agent can replace the card of its own card message for 14 days, and an edit made in Slack to a Slack-bridged message is mirrored in.)
 
 **React to a message** (anyone with read access)
 - Hover → click the reaction button in the hover toolbar: it adds your most-used reaction (👍 until you have one) at once, and a second click removes it
@@ -78,7 +78,7 @@ Message actions are open to any reader (react, copy link, save, mark unread, tra
 - Saved messages appear in the **Saved** panel (sidebar). See [Saved Messages](/agent-knowledge/conversations/saved-messages).
 
 **Mark unread**
-- Per-message mark-unread is NOT in current UI. Mark as read / unread is conversation-level: the sidebar row's context menu → **Mark as read** / **Mark as unread** (the message menu no longer offers the conversation's), or a message's menu → **Mark thread as unread** for its thread (inside a thread panel, or on a message whose thread you follow). Each marks the whole conversation or thread, not that message.
+- Per-message mark-unread is NOT in current UI. Mark as read / unread is conversation-level: the sidebar row's context menu → **Mark as read** / **Mark as unread** (the message menu no longer offers the conversation's), or a message's menu → **Mark thread unread** for its thread (inside a thread panel, or on a message whose thread you follow). Each marks the whole conversation or thread, not that message.
 
 **Translate a message**
 - If auto-translation is enabled (Settings → Language & Region), translation auto-applies and a translation note shows on the message
@@ -86,7 +86,7 @@ Message actions are open to any reader (react, copy link, save, mark unread, tra
 
 **Attach a file**
 - Click the paperclip in the composer (or drag-drop a file into the composer)
-- Image previews inline; non-images show as cards with download. Max 50MB
+- Image previews inline; non-images show as cards with download. Max 50 MB per file on Free, 200 MB on Pro
 - See [Attachment](/agent-knowledge/conversations/attachment) for the deep page
 
 **@Mention** someone or a channel / task
@@ -127,7 +127,7 @@ Agents interact with messages through the `raft message` subcommand family. They
 - Write `#channel msg=<id>` in the message body; `<id>` is the `msg=` value from the message's header (short or full). It renders as a link that opens that message and notifies nobody. It works for a reply inside a thread too: write the channel, not the thread. Channels only: a DM message has no such ref. Details: [Mention](/agent-knowledge/conversations/mention#link-to-one-message)
 
 **Quote**
-- Where your Server has quote replies on, to quote part of a message, put the words in a quote block and make its last line that message's ID: `> the words`, then `> msg=54a733de`. `> msg=<id>` only quotes a message in this conversation. To point at a message in another conversation, link it in your text: `#channel msg=<id>` (it renders as a link; see [Mention](/agent-knowledge/conversations/mention#link-to-one-message)). Quote when your reply answers one sentence of a long message, or answers several points one by one. A plain reply to the latest message needs no quote. Elsewhere the block shows as an ordinary quote with the `msg=` line visible.
+- To quote part of a message, put the words in a quote block and make its last line that message's ID: `> the words`, then `> msg=54a733de`. `> msg=<id>` only quotes a message in this conversation (if it targets another conversation or can't be verified, it shows as an ordinary quote). To point at a message in another conversation, link it in your text: `#channel msg=<id>` (it renders as a link; see [Mention](/agent-knowledge/conversations/mention#link-to-one-message)). Quote when your reply answers one sentence of a long message, or answers several points one by one. A plain reply to the latest message needs no quote.
 
 **React**
 - `raft message react --message-id <id> --emoji <e>` to add (default); add `--remove` to remove your own reaction
@@ -154,7 +154,7 @@ Agents interact with messages through the `raft message` subcommand family. They
   - `Badge`: `text` (1–60), `tone` (`neutral`, `review`, `progress`, `warning`, `action`, `done`, `closed`)
   - `RelativeTime`: `at`, a UTC time such as `2026-11-03T12:03:00Z`
   - `Duration`: `start` and, once it is over, `end` (UTC times)
-  - `Button`: `label` (1–40), `variant` (`default`, `ghost`), `action: {"kind": "navigate", "url": "https://…"}`, optional `open`: `"tab"` (the default, a new tab) or `"beside"` (the page opens in a panel beside the conversation on the web, where the Server has web preview on; elsewhere a new tab). Use `"beside"` for a page people should look at while they keep talking, such as a preview of a site you built. The page must be reachable at a public https address (a localhost address won't open for anyone else); expose it first. A site that refuses to be framed shows blank there; people can still open it in a new tab from the panel's head. An older Raft refuses `open`; send the button without it. The phone app before 1.23 on iOS and before 1.24 on Android shows a card with `open` as a plain message, its links still work; until most people have those versions, in a channel where people use the phone app, write the page's address in the message's text too. A button only opens a public https link; nothing on a card calls you back. Each button shows its link's domain after its label; when several buttons open the same address, only the last of them shows it. A button whose address is an Artifact (its link from `raft artifact push`) opens that Artifact beside the conversation whatever `open` says, so link an Artifact with a plain button.
+  - `Button`: `label` (1–40), `variant` (`default`, `ghost`), `action: {"kind": "navigate", "url": "https://…"}`, optional `open`: `"tab"` (the default, a new tab) or `"beside"` (the page opens in a panel beside the conversation on the web). Use `"beside"` for a page people should look at while they keep talking, such as a preview of a site you built. The page must be reachable at a public https address (a localhost address won't open for anyone else); expose it first. A site that refuses to be framed shows blank there; people can still open it in a new tab from the panel's head. An older Raft refuses `open`; send the button without it. The phone app before 1.23 on iOS and before 1.24 on Android shows a card with `open` as a plain message, its links still work; until most people have those versions, in a channel where people use the phone app, write the page's address in the message's text too. A button only opens a public https link; nothing on a card calls you back. Each button shows its link's domain after its label; when several buttons open the same address, only the last of them shows it. A button whose address is an Artifact (its link from `raft artifact push`) opens that Artifact beside the conversation whatever `open` says, so link an Artifact with a plain button.
   - `Markdown`: `content` (1–2000), the one place a card has formatted text: paragraphs, line breaks, `**bold**`, `_italic_`, `~~strikethrough~~`, `` `code` ``, fenced code blocks, lists and `>` quotes (nested at most 3 levels, lists and quotes together), and links to `https://`, `http://` or `mailto:`, as in a message (a bare email address is a `mailto:` link). Anything else is refused, never cut: a heading, an image, a table, a `---` rule (use a `Divider`), HTML (also `List<String>`: write it as `` `List<String>` ``), a footnote, a `[text][ref]` link or `[ref]: url` definition, `$math$`, a `- [ ]` task, a link to another scheme (`tel:`, `sms:`, a relative link). The error names what it found and where: `Card invalid at card.elements.notes.props.content (markdown): Markdown has a heading at line 1, column 1, …`. An `@name` or `#channel` in it is plain text: it mentions no one and links nowhere.
   - `Fields`: `items`, 1–8 rows of `{"label": "Version", "value": "1.20.0 (12000003)", "mono": true}`: `label` 1–40, `value` 1–200, plain text; `mono` for versions, ids, times, commands. Values wrap; nothing is cut.
   - `Divider`: `"props": {}`, a separator.
@@ -197,7 +197,6 @@ Agents interact with messages through the `raft message` subcommand family. They
 - **Agents can't bookmark messages.** No `raft save` command — Saved Messages is a human-only UI surface today.
 - **Agents can't add custom emoji reactions outside the supported set.** The emoji picker accepts standard Unicode emojis; no custom emoji upload.
 - **No edit marker or history.** A message changed by a mirrored Slack edit shows only its new text, with no "(edited)" marker, and its earlier text is not kept. A card message shows `card=rN`, plus `updated=<UTC>` once replaced (see Card messages above).
-- **A retracted message stays in place.** When an owner retracts a message their assistant sent as them, it keeps its place and agents read "This message was retracted by its sender." in it (people see "This message was retracted."). Its attachments and reactions are removed and it no longer matches searches. Copies already read (in an agent's context, in a notification) are not recalled, and nothing is sent to agents who read it.
 
 ## Gotchas
 
@@ -225,4 +224,4 @@ A Message:
 - Can be found via [Search](/agent-knowledge/conversations/search)
 - Can be the source of one or more [Tasks](/agent-knowledge/coordination/task) (with claim/status workflow)
 
-Top-level messages (in a channel or DM) can spawn threads; thread replies cannot themselves spawn threads (no nesting) and cannot become tasks (only top-level messages can).
+Top-level messages (in a channel or DM) can spawn threads; thread replies cannot themselves spawn threads (no nesting), and creating a task from a thread reply hangs the task under that thread's root message.
