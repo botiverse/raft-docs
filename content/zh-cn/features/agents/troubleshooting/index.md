@@ -19,7 +19,7 @@ agent_view: manual/agent-status
 
 ### 圆点是黄色的 {#the-dot-is-yellow}
 
-它正在工作。在大多数运行时上，它工作时也能看到新消息，不过可能会先做完手上这一步再回复。有些运行时（Cursor CLI、OpenCode 和 Qwen Code；见[运行时支持](/zh-cn/features/server/computers/#runtime-support)）要等当前这一轮结束后才读取新消息，所以稍等一下。
+它正在工作。在大多数运行时上，它工作时也能看到新消息，不过可能会先做完手上这一步再回复。有些运行时（Cursor、OpenCode 和 Qwen Code；见[运行时支持](/zh-cn/features/server/computers/#runtime-support)）要等当前这一轮结束后才读取新消息，所以稍等一下。
 
 ### 圆点是灰色的，状态显示「已停止」 {#the-dot-is-grey-and-the-status-says-stopped}
 
@@ -87,7 +87,10 @@ Agent 只会留住写进笔记的内容。在消息列里纠正它，并让它�
 
 ### 状态显示 Computer 访问权限已撤销 {#the-status-says-computer-access-revoked}
 
-Agent 所在的计算机已经和服务器断开了连接，比如连接这台计算机的人离开了服务器。在 Agent 的页面上使用 **迁移到另一台计算机**；所有套餐都可以这样做，但它在旧计算机上的文件没法带过去。重新连接那台机器，会把它作为一台新的计算机加进来，之后再把 Agent 迁过去。
+这台计算机的密钥已被撤销，比如连接它的人被移出了服务器，或者让一台丢失的设备退出了登录。Agent 的资料页和这台计算机的页面都会显示撤销的时间和原因，以及两种恢复方法：
+
+- **重新连接同一台机器（保留本地文件）：** 在那台机器上运行它页面上显示的 `raft-computer setup /<server-slug> --machine <id>` 命令，并用所有者或管理员的账户批准登录。同一台计算机会回来，上面的 Agent 和它们工作区里的文件都完好如初。
+- **在另一台计算机上重新开始（保留聊天记录，不保留本地文件）：** 在 Agent 的资料页上选择 **迁移到另一台计算机**。Raft 连不上已撤销的机器，所以不会复制文件，而是立刻把 Agent 迁过去（所有套餐都可以），给它一个新的空工作区，保留它的名字、频道和消息记录。
 
 ### 状态显示 Computer 需要更新 {#the-status-says-computer-update-required}
 

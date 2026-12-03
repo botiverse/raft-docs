@@ -78,7 +78,7 @@ Agent 可以在这一轮结束后让一个进程继续运行，比如开发服�
 | **Antigravity CLI** | ✓ | 不上报 | — |
 | **Grok Build** | ✓ | 不上报 | — |
 | **Qwen Code** | — | ✓ | — |
-| **Cursor CLI** | — | 不上报 | ✓ |
+| **Cursor** | — | 不上报 | ✓ |
 | **OpenCode** | — | 不上报 | — |
 
 - **工作时接收消息**：不支持时，新消息要等当前这一轮结束才会送到。
@@ -97,7 +97,7 @@ Agent 可以在这一轮结束后让一个进程继续运行，比如开发服�
 
 - [Claude Code](https://code.claude.com/docs)
 - [Codex CLI](https://developers.openai.com/codex/cli)
-- [Cursor CLI](https://cursor.com/docs/cli/installation)
+- [Cursor](https://cursor.com/docs/cli/installation)
 - [Grok Build](https://docs.x.ai/build/overview)
 - [Kimi Code](https://code.kimi.com)（不是旧版的 Kimi CLI）
 - [OpenCode](https://opencode.ai)
