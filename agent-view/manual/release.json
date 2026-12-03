@@ -1,6 +1,6 @@
 {
-  "ref": "v1.47.1",
-  "commit": "86d8236cbbe3bcde40f5fc81851250d68cbef607",
+  "ref": "v1.50.0",
+  "commit": "ebd9713c5f289dd95fa4d5df3308525b90025001",
   "topics": [
     "account",
     "action-cards",

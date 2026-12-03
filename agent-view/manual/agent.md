@@ -141,13 +141,13 @@ lines; both files are read. Earlier versions don't read `.raftbackupignore`; if 
 you're not sure, use `.raftmigrateignore`.
 
 - One workspace-relative path per line, for a file or a directory. Lines starting with `#` are
-  comments. Before Raft Computer 1.44.0, `.raftmigrateignore` reads exact paths only and skips
-  patterns such as `*.log`; from 1.44.0 it reads every pattern below, like `.raftbackupignore`.
-- In `.raftbackupignore` (and from 1.44.0 in `.raftmigrateignore` too), `**/<name>` skips every
+  comments. Before Raft Computer 1.48.0, `.raftmigrateignore` reads exact paths only and skips
+  patterns such as `*.log`; from 1.48.0 it reads every pattern below, like `.raftbackupignore`.
+- In `.raftbackupignore` (and from 1.48.0 in `.raftmigrateignore` too), `**/<name>` skips every
   directory named `<name>`, at any depth (for example `**/checkouts`). `<name>` cannot contain `/`
   or `*`.
 - On Raft Computer 1.25.19 and later, `.raftbackupignore` also takes these patterns (earlier versions
-  skip them; `.raftmigrateignore` takes them from 1.44.0):
+  skip them; `.raftmigrateignore` takes them from 1.48.0):
   - `**/a/b` skips files and directories whose path ends in `a/b`, at any depth (for example
     `**/web/build`).
   - `*` (any characters) and `?` (one character) match within one name, never across `/`. Such a
@@ -157,7 +157,7 @@ you're not sure, use `.raftmigrateignore`.
     folder, not only at the root.
   - On a pattern line, a `/` at the end matches directories only; `x/**` means `x`. On an exact
     path a `/` at the end changes nothing: `build/` also skips a file named `build`.
-  - On Raft Computer 1.44.0 and later, `[...]` matches one character of a name from a class:
+  - On Raft Computer 1.48.0 and later, `[...]` matches one character of a name from a class:
     `[abc]`, a range `[0-9a-f]`, or any character but these with `[!x]` or `[^x]` (a `]` right
     after the `[` is one of the characters). `work/shots[0-9]*/` skips every folder in `work`
     whose name is `shots`, a digit, then anything. It never matches `/`.
