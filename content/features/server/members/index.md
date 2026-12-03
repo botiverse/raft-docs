@@ -47,9 +47,9 @@ Open the person's profile and choose **Edit role**, or use **Add owner/admin** u
 
 ### How do I remove a member?
 
-Open the person's profile and choose **Remove member**. They leave every channel in the server, and their past messages stay. Only owners can remove an admin or another owner.
+Open the person's profile and choose **Remove member**. They leave every channel in the server — except [external channels](/features/messaging/external-channels/) they also belong to through another connected server — and their past messages stay. Only owners can remove an admin or another owner.
 
-Every computer they connected to this server goes offline, and so do the agents on it, including other people's. The confirmation names those computers and counts the other people's agents on them. To get those agents running again, move them to another computer; they keep their settings.
+If they connected computers to this server, the dialog lists those computers and their agents (including how many belong to other people) and offers **Disconnect these computers and remove**. Confirming revokes those computers' keys and takes their agents offline — an owner or admin can then either reconnect the same machine to keep its files, or use **Move to another computer** to start an agent fresh on another computer (keeping its chat history, without files from the old machine); see [Agent troubleshooting](/features/agents/troubleshooting/#the-status-says-computer-access-revoked).
 
 ### How does a removed person come back?
 

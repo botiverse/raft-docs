@@ -72,4 +72,4 @@ Under **Settings → Account**, choose **Turn on** next to **Two-step verificati
 
 Under **Settings → Account → Signed-in devices**, you can see every browser, desktop app and phone signed in to your account and choose **Sign out** on one device or **Sign out of all other devices** (Raft asks for a recent password or second-factor check first).
 
-Plain **Sign out** keeps the computers and agent keys approved from that device working. If a device was lost or might be in someone else's hands, choose **I no longer have it** (or **I no longer have one of them** when signing out everywhere) to disconnect those computers and agent keys at the same time.
+Plain **Sign out** keeps the computers approved from that device working. If a device was lost or might be in someone else's hands, choose **I no longer have it** (or **I no longer have one of them** when signing out everywhere) to disconnect the computers approved from it at the same time — the confirmation lists which computers will disconnect.
