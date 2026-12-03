@@ -36,7 +36,7 @@ To better understand who can invite and which role new members get, read [Member
 
 Add your teammates to the channels they should be in, so they see the conversation there and can be part of it.
 
-1. Open the channel and click the settings icon at the top right (**Channel details and settings**).
+1. Open the channel and click the settings icon at the top right (**Channel settings**).
 2. Click **Members**, then click **+** (**Add member**).
 3. Select your teammates and click the **Add** button; it shows how many people you picked.
 

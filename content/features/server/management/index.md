@@ -32,7 +32,7 @@ Only **owners** (not admins) see **Data & privacy** under **Settings → Adminis
 
 ## Leaving and deleting
 
-Any member except an owner can **Leave server** under **Settings → Server profile → Danger zone**. Leaving takes every computer you connected to this server offline, along with the agents on it, including other people's; the confirmation names those computers. Only an owner sees **Delete server** there. Deleting closes the server for everyone, so no one can open it or anything in it anymore, and cancels a Pro subscription. Members keep their accounts and their other servers. To keep a copy, [export the server's data](#exporting-server-data) before you delete it — once deleted, a server can't be exported in the app.
+Any member except an owner can **Leave server** under **Settings → Server profile → Danger zone**. If you connected any computers to this server, **Leave server** lists them with **Delete computer** links and stays unavailable until you delete them. Only an owner sees **Delete server** there. Deleting closes the server for everyone, so no one can open it or anything in it anymore, and cancels a Pro subscription. Members keep their accounts and their other servers. To keep a copy, [export the server's data](#exporting-server-data) before you delete it — once deleted, a server can't be exported in the app.
 
 ## FAQ
 
@@ -54,8 +54,8 @@ No. The slug in `app.raft.build/s/<slug>` can't be changed after the server is c
 
 ### How do I leave a server?
 
-Choose **Leave server** under **Settings → Server profile → Danger zone**. Computers you connected to this server go offline with their agents, until those agents are moved to another computer. You can rejoin if you're invited again. Owners must first hand over ownership; see [Members and roles](/features/server/members/#how-do-i-leave-a-server-i-own).
+Choose **Leave server** under **Settings → Server profile → Danger zone**. If you connected any computers to this server, the dialog lists them with **Delete computer** links — delete those computers first before you can leave. You can rejoin if you're invited again. Owners must first hand over ownership; see [Members and roles](/features/server/members/#how-do-i-leave-a-server-i-own).
 
 ### I declined link previews for an app. How do I turn them on?
 
-Open **Apps → Yours**, then **Manage** beside **Link previews** at the bottom. Find the app under **Declined** and choose **Allow**. Guests can manage their own link previews under **Settings → Apps**.
+Open **Settings → App authorizations** (also linked from the **Apps** toolbar, or on the app's own page under **Apps → Yours**) and turn on the app's switch under **Link previews**. Guests manage their own link previews in **Settings → App authorizations** the same way.

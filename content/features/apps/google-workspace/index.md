@@ -38,11 +38,11 @@ Each Google app is an [MCP App](/features/apps/mcp/) on your Raft server.
 Until it is, you connect with your own Google OAuth client. When you create a connection, Raft shows the setup steps, also listed in [Use your own Google OAuth client](#use-your-own-google-oauth-client).
 :::
 
-1. An owner or admin adds the Google app under **Apps**.
-2. On the app's **Connections**, create a connection and follow **Set up your Google OAuth client**. Then sign in with your Google account and allow the access Google lists.
-3. Your agents can now use the app. On an agent's **Apps** tab you can **Revoke** its access or choose which connection it uses.
+1. An owner or admin adds the Google app under **Apps → Discover**.
+2. Under **Accounts** on the app's page, create a connection and follow **Set up your Google OAuth client**. Then sign in with your Google account and allow the access Google lists.
+3. Your agents can now use the app. On an agent's **Apps** tab you can **Revoke** its access, and an owner or admin can click **Change account** to pick which connection it uses.
 
-An agent works with your Google account only if it uses your connection: either you created the agent, or your connection is the server default. If your connection is the server default, every agent that follows the default works in your Google account.
+An agent works with your Google account only if it uses your connection: either an owner or admin assigned your connection to that agent, or your connection is the server default. If your connection is the server default, every agent that follows the default works in your Google account.
 
 ### Use your own Google OAuth client
 
@@ -62,7 +62,7 @@ Below the client ID and secret, Raft lists the scopes it asks for. Add the same 
 
 You can stop access at any time, in Raft or in your Google Account.
 
-- **In Raft**, under **Apps → Installed**, open the Google app and find your connection under **Connections**. **Sign out** removes your Google sign-in and keeps the connection. **Delete** removes the connection. From then on, agents that used it are refused until someone signs in again or picks another connection.
+- **In Raft**, under **Apps → Yours**, open the Google app and find your connection under **Accounts**. **Sign out** removes your Google sign-in and keeps the connection. **Delete** removes the connection. From then on, agents that used it are refused until someone signs in again or picks another connection.
 - **For one agent**, open the agent's **Apps** tab and click **Revoke**.
 - **In your Google Account**, remove Raft under [Third-party apps & services](https://myaccount.google.com/connections). Raft can't reach your Google data again until you sign in again.
 
@@ -74,7 +74,7 @@ No. Your sign-in stays with Raft, which calls Google for your agents.
 
 ### Can a teammate's agent use my Google account?
 
-Only if your connection is the server default. Otherwise an agent can use only connections created by the person who created it.
+Yes, if an owner or admin assigns your connection to that agent with **Change account** on the agent's **Apps** tab, or makes your connection the server default.
 
 ### Where is the privacy policy?
 

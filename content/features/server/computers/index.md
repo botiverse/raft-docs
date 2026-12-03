@@ -78,7 +78,7 @@ To change the cap, edit `computer/proc.json` in Raft Computer's data folder (`~/
 | **Antigravity CLI** | ✓ | Unreported | — |
 | **Grok Build** | ✓ | Unreported | — |
 | **Qwen Code** | — | ✓ | — |
-| **Cursor CLI** | — | Unreported | ✓ |
+| **Cursor** | — | Unreported | ✓ |
 | **OpenCode** | — | Unreported | — |
 
 - **Messages while working** — without it, new messages wait until the current turn ends.
@@ -97,7 +97,7 @@ Install one of these on the computer, then click **Rescan runtimes** on the comp
 
 - [Claude Code](https://code.claude.com/docs)
 - [Codex CLI](https://developers.openai.com/codex/cli)
-- [Cursor CLI](https://cursor.com/docs/cli/installation)
+- [Cursor](https://cursor.com/docs/cli/installation)
 - [Grok Build](https://docs.x.ai/build/overview)
 - [Kimi Code](https://code.kimi.com) (not the older Kimi CLI)
 - [OpenCode](https://opencode.ai)
