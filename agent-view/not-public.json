@@ -4,7 +4,7 @@
   {"pattern": "reaction notices|reaction-notices", "why": "agent_reaction_notices_v0 off in prod (Tenny 2026-11-13)"},
   {"pattern": "visitors of a public server|public server|server's public page", "why": "public_server_v0 on for 6 servers only (Tenny 2026-12-02)"},
   {"pattern": "reminder trigger|## Triggers", "why": "Reminder App triggers: installed on ~4 servers (Tenny 2026-11-13)"},
-  {"pattern": "request:prepare|request cards\\b", "why": "prepared_request_card_v0 on for 2 servers only (Tenny 2026-12-02)"},
+  {"pattern": "request:prepare|request cards\\b|, a request card", "why": "prepared_request_card_v0 on for 2 servers only (Tenny 2026-12-04)"},
   {"pattern": "AWS Federation|AssumeRoleWithWebIdentity", "why": "Raft AWS Federation is not a public App (own server, allowlist; Tenny 2026-11-23)"},
   {"pattern": "raft (un)?focus|AGENT_FOCUS_DISABLED|\\*\\*Focus\\*\\*", "why": "agent_focus_v0 on for 3 internal servers only (Tenny 2026-11-26)"},
   {"pattern": "one of your Workers|Workers panel", "why": "worker_v1 on for 2 internal servers only (Tenny 2026-11-26)"},
@@ -22,5 +22,6 @@
   {"pattern": "\\bbottega\\b", "why": "agent_runtime_oar_bottega on for 3 internal servers only (Tenny 2026-12-02)"},
   {"pattern": "message edit and delete|\\braft message (edit|delete)\\b|message-change-notices", "why": "message_edit_delete_v0 on for 2 servers only (Tenny 2026-12-04)"},
   {"pattern": "says the card is still open", "why": "open_card_hint_v0 off in prod (Tenny 2026-12-04)"},
-  {"pattern": "doesn't follow this task, so your reply did not notify them", "why": "task_reply_human_no_follow_v0 on for 3 servers only (Tenny 2026-12-04)"}
+  {"pattern": "doesn't follow this task, so your reply did not notify them", "why": "task_reply_human_no_follow_v0 on for 3 servers only (Tenny 2026-12-04)"},
+  {"pattern": "Where commands pause to ask|answer_continuation", "why": "continuations_pilot_v0 Claude-only pilot, default off"}
 ]
