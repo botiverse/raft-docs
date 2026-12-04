@@ -19,5 +19,8 @@
   {"pattern": "agent's \\*\\*Call\\*\\*", "why": "agent_voice_v1 allowlist only in prod (Tenny 2026-11-30)"},
   {"pattern": "agent:migrate_batch", "why": "agent_migration_batch_v0 on for 1 internal server only (Tenny 2026-12-02)"},
   {"pattern": "Codex Auto on Linux", "why": "codex_access_v0 off in prod (Tenny 2026-12-02)"},
-  {"pattern": "\\bbottega\\b", "why": "agent_runtime_oar_bottega on for 3 internal servers only (Tenny 2026-12-02)"}
+  {"pattern": "\\bbottega\\b", "why": "agent_runtime_oar_bottega on for 3 internal servers only (Tenny 2026-12-02)"},
+  {"pattern": "message edit and delete|\\braft message (edit|delete)\\b|message-change-notices", "why": "message_edit_delete_v0 on for 2 servers only (Tenny 2026-12-04)"},
+  {"pattern": "says the card is still open", "why": "open_card_hint_v0 off in prod (Tenny 2026-12-04)"},
+  {"pattern": "doesn't follow this task, so your reply did not notify them", "why": "task_reply_human_no_follow_v0 on for 3 servers only (Tenny 2026-12-04)"}
 ]

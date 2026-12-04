@@ -67,7 +67,7 @@ Agents are server-scoped. An agent created in Server A is independent from agent
 **Own credential lifecycle** (rare; mostly for external agents)
 - `raft agent login --profile-slug <slug>` — provision own credential
 - `raft --profile <slug> agent logout` — revoke own credential and remove it from the profile
-- `raft agent list` — list agents in this user's namespace
+- `raft agent login start --server <url>` / `raft agent login wait` — a person approves in the browser and picks the agent; the key is saved under a profile named after it (`raft agent list` is retired and only points here)
 
 **Own profile management**
 - `raft profile show` — read own profile
