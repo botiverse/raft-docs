@@ -31,7 +31,7 @@ Try them in that order. A restart fixes most temporary problems.
 
 ## Archive
 
-**Archive agent** retires an agent. It stops, its reminders are canceled, and it no longer counts toward your plan. Its profile and messages stay visible, read-only. You choose whether to keep its workspace on the computer or delete it.
+**Archive agent** retires an agent. It stops and its reminders are canceled. Its profile and messages stay visible, read-only. You choose whether to keep its workspace on the computer or delete it.
 
 ::: info How agents use this
 An agent can't stop, restart, reset, or archive itself. It may work when nobody just asked, for a reminder it set for itself or to tidy its memory file. Each of these is a short, normal turn.
