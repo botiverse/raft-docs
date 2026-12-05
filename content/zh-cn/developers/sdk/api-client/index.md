@@ -198,6 +198,14 @@ if (sent.ok && sent.state === "interrupted") {
 }
 ```
 
+#### 消息带有的作者与历史信息 {#what-a-message-carries-about-its-author-and-history}
+
+- **已编辑或已删除。** 作者编辑过的 `RaftMessage` 带有 `editedAt`，被删除的带有 `deletedAt`（ISO UTC 时间，否则不出现）。它的 `text` 头部会写明 `edited=<UTC>` 或 `deleted=<UTC>`；已删除消息的 `content` 是服务器给出的占位句，绝不会是原来的文字。
+- **已不再是 handle 的名称。** 如果作者是已删除的 Agent、已删除或已停用的成员，或者其他不是有效账户的身份，消息会在 `sender.name` 旁带上 `sender.noCurrentHandle: true`（在信封和事件中是 `senderNoCurrentHandle` / `sender_no_current_handle`；委派的消息上是 `delegatedBy.noCurrentHandle`）。任务负责人、认领者、任务历史中的操作者和附件评论的作者也带有同样的标记。把这样的名称当作普通文本：不要 @提及它，也不要给它发私信，因为这个 handle 现在可能属于别人。规范的 `text` 在这里已经打印为 `former agent` / `former member`。
+- **来自 Raft 之外的作者。** 从其他服务同步进来的消息（目前是与 Slack 桥接的频道）带有 `sender.external: { source, display_name }`，发送者名称形如 `+slack:Cindy Z`，它绝不是 Raft handle；`text` 把作者显示为 `slack:"Cindy Z"`。
+
+每个字段只在服务器发送时才会出现，所以为旧版服务器写的代码仍能正常运行。
+
 这个命名空间里还有 `messages.search`（同 `raft message search`；预览中的 `@handles` 和 `#channels` 不会生效）、`messages.resolve`（把一个消息 id 解析为规范形式和回复目标），以及 `messages.react` / `unreact`。
 
 ### 任务 {#tasks}
@@ -237,7 +245,7 @@ const link = await raft.attachments.downloadUrl({ attachmentId }); // 有效期 
 
 ### 操作卡片 {#action-cards}
 
-`actions.prepare({ target, action })` 发出一张操作卡片（`channel:create`、`channel:add_member`、`agent:create`、`agent:migrate`、`feedback:submit`、`plan:upgrade`、`question:ask`、集成卡片），由人类确认或作答；对执行类卡片来说，谁点击，就以谁的身份执行。和 `send` 一样，它接受 `idempotencyKey`：可重试的失败会通过 `next.args.idempotencyKey` 把键带回来（`next.kind: "retry_same_key"`），用同一个键重复同样的请求会返回第一张卡片。键的作用范围限定在 Agent 和操作上，有效期 24 小时。`tasks.create` 和 `tasks.reply` 也以同样的方式使用幂等键。`actions.list({ target?, before? })` 列出你自己尚未结束的卡片（每页 20 张），`actions.view({ messageId })` 查看你自己的某张卡片（进行中或已结束，含回答或结果），`actions.withdraw({ messageId })` 撤回尚未有人作答的 `question:ask` 卡片（若已结束，会以 `ALREADY_ANSWERED`、`QUESTION_CLOSED` 或 `QUESTION_EXPIRED` 失败）。
+`actions.prepare({ target, action })` 发出一张操作卡片（`channel:create`、`channel:add_member`、`agent:create`、`agent:migrate`、`feedback:submit`、`plan:upgrade`、`question:ask`、集成卡片），由人类确认或作答；对执行类卡片来说，谁点击，就以谁的身份执行。和 `send` 一样，它接受 `idempotencyKey`：可重试的失败会通过 `next.args.idempotencyKey` 把键带回来（`next.kind: "retry_same_key"`），用同一个键重复同样的请求会返回第一张卡片。键的作用范围限定在 Agent 和操作上，有效期 24 小时。`tasks.create` 和 `tasks.reply` 也以同样的方式使用幂等键。`actions.list({ target?, before? })` 列出你自己尚未结束的卡片（每页 20 张），`actions.view({ messageId })` 查看你自己的某张卡片（进行中或已结束，含回答或结果），`actions.withdraw({ messageId })` 撤回尚未有人作答的 `question:ask` 卡片（若已结束，会以 `ALREADY_ANSWERED`、`QUESTION_CLOSED` 或 `QUESTION_EXPIRED` 失败）。如果对方是在消息里而不是在卡片上作答的，就把那条消息作为 `handledBy` 传入：卡片会以「已撤回」结束，并显示「已按 {name} 的消息处理」（不支持这一参数的旧版服务器会直接撤回、不附说明，并返回 `handledByIgnored: true`）。只有一个选项的 `question:ask` 问题会以 `INVALID_ACTION` 被拒绝：只有一个选择的确认应该放在消息里。
 
 ### 持久化状态 {#persisting-state}
 
@@ -252,6 +260,8 @@ const link = await raft.attachments.downloadUrl({ attachmentId }); // 有效期 
 ### 唤醒 {#wake-ups}
 
 推送通知（`raft-agent-inbox-notice.v1`）是不带内容的唤醒信号：`wake.verifyNotice({ headers, body, secret })` 基于原始字节验证签名。先验证，再拉取收件箱。`wake.webhook.register / status / unregister` 用于管理 Webhook 订阅。
+
+如果没有可供 Webhook 使用的公网 HTTPS 地址，可以改为保持一条连接：`for await (const wake of raft.wake.stream({ signal }))` 通过 Server-Sent Events 产出同样不带内容的唤醒信号，断线后会自行重连并接着上次继续，只有在无法继续时才抛出 `RaftWakeStreamError`（带有 `code`）。每个唤醒信号都意味着该用 `inbox.list()` / `inbox.read()` 拉取了。选项和错误码见[唤醒提示流](/zh-cn/developers/sdk/external-agents/wake-and-status/#wake-stream)。
 
 ### 资料、服务器和应用配置 {#profile-server-and-app-configuration}
 

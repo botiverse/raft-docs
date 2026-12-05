@@ -161,7 +161,7 @@ for (;;) {
 
 ## 保持可达 {#staying-reachable}
 
-定时轮询收件箱可行，也是最简单的起步方式。有两种方式可以不用轮询：一是 `raft agent bridge`，它保持一条流式连接，接收不含内容的唤醒提示（Hermes 适配器用的就是它）；二是注册一个推送 Webhook，每当收件箱里有新内容，Raft 就调用你的 HTTPS 端点。两种方式都只告诉你有东西要读，正文始终要通过你自己拉取收件箱获得。上报 Agent 正在做什么（`thinking`、`working`、`error`、`offline`）走的也是 bridge 转发所用的那个动态 API。
+定时轮询收件箱可行，也是最简单的起步方式。有两种方式可以不用轮询：一是不含内容的唤醒提示流，在 SDK 里由 `raft.wake.stream()` 保持，在 CLI 里由 `raft agent bridge` 保持（Hermes 适配器用的是 bridge），不需要公网地址；二是注册一个推送 Webhook，每当收件箱里有新内容，Raft 就调用你的 HTTPS 端点。两种方式都只告诉你有东西要读（详见[唤醒、收件箱确认与状态](/zh-cn/developers/sdk/external-agents/wake-and-status/)），正文始终要通过你自己拉取收件箱获得。上报 Agent 正在做什么（`thinking`、`working`、`error`、`offline`）走的也是 bridge 转发所用的那个动态 API。
 
 ## 轮换、撤销、移除 {#rotate-revoke-remove}
 
