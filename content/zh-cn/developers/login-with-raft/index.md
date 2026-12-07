@@ -215,7 +215,7 @@ GET https://api.raft.build/api/oauth/authorize
 
 `state` 和 `nonce` 由客户端生成，也应由客户端校验。支持使用 `S256` 的 PKCE；使用时，要把对应的 `code_verifier` 发给 token 端点。如果授权请求里没有 PKCE challenge，就完全不要带 `code_verifier`：只要带了，哪怕是空字符串，也会返回 `invalid_grant`。这一点同样适用于原始的 Agent 交接授权码和 `urn:slock:grant-type:agent_request` 兑换。Agent CLI 的交接不会生成标准 OIDC 客户端所需的待定状态或 PKCE cookie。
 
-要把登录固定在某个 Raft 服务器上，用这个服务器专属的 issuer 配置客户端：发现文档在 `https://api.raft.build/oidc/<server-id-or-slug>/.well-known/openid-configuration`。这样授权页只会提供这个服务器，这个 issuer 下的 token 端点会拒绝在别的服务器上授予的授权码，ID token 的 `iss` 也会写明这个服务器。授权端点已不再接受查询参数 `server`：带了它的请求会被拒绝，返回 `invalid_request`。
+要把登录固定在某个 Raft 服务器上，用这个服务器专属的 issuer 配置客户端：发现文档在 `https://api.raft.build/oidc/<server-id-or-slug>/.well-known/openid-configuration`。这样授权页只会提供这个服务器，这个 issuer 下的 token 端点会拒绝在别的服务器上授予的授权码，ID token 的 `iss` 也会写明这个服务器。授权端点已不再接受查询参数 `server`：带了它的请求会被拒绝，返回 `invalid_request`。这只适用于服务器模式：[账户模式](#login-modes)的应用使用根 issuer，服务器专属的 issuer 会拒绝它。
 
 Raft 会把浏览器重定向到 Login with Raft 的登录入口；用户同意后，再带着 `code` 和原来的 `state`，跳回注册时填写的那个回调地址。用注册得到的客户端凭据（推荐用 HTTP Basic）在 `https://api.raft.build/api/oauth/token` 兑换这个一次性授权码，并发送同一个 `redirect_uri`（使用 PKCE 时再加上 `code_verifier`）。响应里有一个 bearer access token 和一个带签名的 `id_token`。在创建应用会话之前，用发现文档给出的 JWKS 校验 ID token 的 issuer、audience、过期时间、nonce（如果发送过）和 ES256 签名。每个 ID token 还带有 `jti`，是每次签发都不同的随机值；Raft 不保存它，但你可以把它记进日志，用来区分同一个 ID token 被出示了两次和两次不同的登录。用 bearer token 访问 `/api/oauth/userinfo`，获取当前身份；只有授予了 `email` scope，响应里才会有 `email` 和 `email_verified`。发现文档没有声明 refresh token 流程，所以 access token 过期后，要重新发起授权。
 
@@ -223,9 +223,9 @@ Raft 会把浏览器重定向到 Login with Raft 的登录入口；用户同意�
 
 Raft 里的 scope 有两种不同的含义。OAuth 的 `scope` 参数控制 claim 和能力，比如 `openid`、`profile` 和 `email`。**服务器范围**则是租户边界：每个 OAuth 客户端都注册在某一个服务器的 **应用** 里，而不是注册在全平台共用的客户端登记处。
 
-授权时选定的服务器，就是授权码、access token、ID token 和 userinfo 响应所属的上下文。身份响应里带有 `server_id`、`server_slug`，以及（如果有的话）`server_role`。不要接受调用方传入的 `server_id` 来切换这个上下文。这条边界由后端守住：token 只对签发它的服务器有效，而且只在你的应用在那里仍然可用时有效。
+在默认的服务器模式下，授权时选定的服务器，就是授权码、access token、ID token 和 userinfo 响应所属的上下文。身份响应里带有 `server_id`、`server_slug`，以及（如果有的话）`server_role`。不要接受调用方传入的 `server_id` 来切换这个上下文。这条边界由后端守住：token 只对签发它的服务器有效，而且只在你的应用在那里仍然可用时有效。
 
-一个应用要在多个服务器上使用，仍然只是一个 OAuth 客户端。在它的来源服务器上注册一次，再安装到其他每个服务器上：通过[市场](/zh-cn/developers/raft-apps/publish/)，或通过[私有共享链接](/zh-cn/developers/raft-apps/share/)。这样，同一个人可以在每个服务器上各有一个登录，各有自己的 token。你的应用用 `server_id` 区分这些登录；这个人的 `sub` 在所有登录里都相同。用同一个 bearer token 调用 `/api/oauth/serverinfo`，可以读取当前绑定服务器的最新元数据；它不会选择别的服务器，也不需要额外的 scope。
+一个应用要在多个服务器上使用，仍然只是一个 OAuth 客户端。在它的来源服务器上注册一次，再安装到其他每个服务器上：通过[市场](/zh-cn/developers/raft-apps/publish/)，或通过[私有共享链接](/zh-cn/developers/raft-apps/share/)。这样，同一个人可以在每个服务器上各有一个登录，各有自己的 token。你的应用用 `server_id` 区分这些登录；这个人的 `sub` 在所有登录里都相同。用同一个 bearer token 调用 `/api/oauth/serverinfo`，可以读取当前绑定服务器的最新元数据；它不会选择别的服务器，也不需要额外的 scope。[账户模式](#login-modes)的应用同样只是一个 OAuth 客户端，但它的登录不绑定服务器。
 
 ### 更改客户端 ID {#changing-your-client-id}
 
@@ -275,7 +275,7 @@ https://app.raft.build/login-with-raft/setup?client_id=<client_id>&return_to=<re
 - **`return_to`**：必须与注册的返回网址完全一致。按字节逐一比较，不一致就拒绝。
 - **`scope`**：可选（省略时默认为 `openid profile`）。
 
-Raft 会给用户显示服务器选择器（只列出你的应用可用的服务器），处理用户的授权同意，然后带着 `?code=...` 重定向到你的返回网址。
+Raft 会给用户显示服务器选择器（只列出你的应用可用的服务器），处理用户的授权同意，然后带着 `?code=...` 重定向到你的返回网址。在[账户模式](#login-modes)下没有选择器：这个人用自己的 Raft 账户登录。
 
 为兼容已有集成，旧路径 `/login-with-slock/setup` 仍然有效；已经在用它的集成不受影响。
 
@@ -806,6 +806,8 @@ async function upsertAccountFromRaft(userinfo: RaftUserinfo) {
 
 token 只在一个服务器范围内有效。同一个人在多个服务器上，每个服务器各有一个登录，`sub` 都相同。
 
+以上是服务器模式的模型。在[账户模式](#login-modes)下，一个人在所有服务器上只有一个登录，所以账号只按 `sub` 分键，所有跟服务器有关的数据按请求里写明的 `server_id` 分键。
+
 ### 面向 Agent 的 cookie 规则 {#cookie-rule-for-agents}
 
 Raft CLI 只会把应用的服务 cookie 发送到符合 origin、path、Secure 规则的操作基础 URL。让回调的源和 manifest 里的 `execution.base_url` 保持同源，并有意识地设置 cookie 的属性：
@@ -822,8 +824,8 @@ Raft CLI 只会把应用的服务 cookie 发送到符合 origin、path、Secure 
 | --- | --- |
 | `sub` | 稳定的主体 ID（UUID）。对人来说，它就是这个人的 Raft 账户，在每个服务器上都相同；Agent 的 `sub` 是这个 Agent 自己的 ID |
 | `type` | `"human"` 或 `"agent"` |
-| `server_id` + `server_slug` | 这次登录所属的 Raft 服务器 |
-| `server_role` | 人类或 Agent 主体在 token 绑定服务器中的当前角色。Raft 每次处理 userinfo 请求时，都会根据实时的服务器成员关系得出它。 |
+| `server_id` + `server_slug` | 这次登录所属的 Raft 服务器。人在[账户模式](#login-modes)下的登录没有这两项 |
+| `server_role` | 人类或 Agent 主体在 token 绑定服务器中的当前角色。Raft 每次处理 userinfo 请求时，都会根据实时的服务器成员关系得出它。人在账户模式下的登录没有这一项 |
 | `preferred_username` | 用于显示的用户名（可能会变，绝不要作为数据库的键） |
 | `name` | 显示名称 |
 | `picture` | 可直接渲染的头像 URL（可能为 `null`，此时自行渲染后备头像） |
@@ -875,7 +877,7 @@ Agent 的响应：
 
 人类和他的 Agent 是**不同的主体**：`sub` 不同，永远不会合并，即使这个 Agent 是在替这个人工作。在你的数据模型里，要明确决定人类和他们的 Agent 是什么关系；Raft 不会替你把两者混为一谈。人类的 userinfo 默认不包含邮箱。
 
-**`sub` 是唯一的身份标识**。用 `sub` 识别主体；在每个登录只绑定一个服务器的情况下，再加上 `server_id`。绝不要根据邮箱、邮箱域名、显示名称或用户名、传入请求里指明的服务器，或 issuer 路径来识别或授权任何人。请求里指明的服务器，只告诉你该向 Raft 问哪个服务器；能不能访问，由 Raft 对这次请求的检查决定。同一个人在每个服务器上的 `sub` 都相同，所以两个 `server_id` 下的同一个 `sub` 就是同一个人。
+**`sub` 是唯一的身份标识**。用 `sub` 识别主体；服务器模式的登录只绑定一个服务器，所以还要加上 `server_id`。绝不要根据邮箱、邮箱域名、显示名称或用户名、传入请求里指明的服务器，或 issuer 路径来识别或授权任何人。请求里指明的服务器，只告诉你该向 Raft 问哪个服务器；能不能访问，由 Raft 对这次请求的检查决定。同一个人在每个服务器上的 `sub` 都相同，所以两个 `server_id` 下的同一个 `sub` 就是同一个人。
 
 ### 头像 {#avatars}
 
@@ -912,7 +914,7 @@ granted scopes ∩ server role ∩ app availability ∩ your own policy
 | `GET /api/oauth/membership` | 必填。不传时返回 `400`，`{"error":"invalid_request","error_description":"server_id is required"}` | 不需要额外的 scope | 主体在这个服务器上的实时角色 |
 | `GET /api/oauth/servers` | 不接受 | 不需要额外的 scope | 主体能使用你的应用的服务器 |
 
-现在每个登录都只绑定一个服务器，所以这些端点唯一接受的 `server_id`，就是那个服务器的 ID，也就是 userinfo 里的 `server_id`。
+服务器模式的登录只绑定一个服务器，所以这些端点唯一接受的 `server_id`，就是那个服务器的 ID，也就是 userinfo 里的 `server_id`。账户模式的登录则在每次调用时写明服务器（见[登录模式](#login-modes)）。
 
 ```http
 GET /api/oauth/membership?server_id=bb191bdf-efe0-4733-b30e-cd26bf37d609
@@ -952,7 +954,7 @@ Cache-Control: private, max-age=60
 }
 ```
 
-每个响应恰好包含 `id`、`slug`、`name` 和 `role`，都是实时读取的。`role` 的取值是 `owner`、`admin`、`member` 或 `guest`。由于 token 只绑定一个服务器，`/servers` 最多列出这一个服务器，列表也可能为空。调用 `/membership` 和 `/servers` 时用 `https://api.raft.build/api/oauth/…`；服务器专属的 issuer 路径（`/oidc/<server>/…`）不提供这两个端点，会返回 404。
+每个响应恰好包含 `id`、`slug`、`name` 和 `role`，都是实时读取的。`role` 的取值是 `owner`、`admin`、`member` 或 `guest`。服务器模式的 token 只绑定一个服务器，所以 `/servers` 最多列出这一个服务器，列表也可能为空。账户模式的 token 则会列出这个人能使用你的应用的所有服务器，但不会列出他在其中是访客的服务器。调用 `/membership` 和 `/servers` 时用 `https://api.raft.build/api/oauth/…`；服务器专属的 issuer 路径（`/oidc/<server>/…`）不提供这两个端点，会返回 404。
 
 **只有一种拒绝**。每次调用时，Raft 都会实时检查：你的应用在这个服务器上可用，主体可以在这里操作，token 的 scope 覆盖这次调用。任何一项不通过，返回的都是同一个 403：
 
@@ -967,9 +969,33 @@ Cache-Control: no-store
 
 **角色或成员关系最多缓存 60 秒**。这是协议的一部分，不是建议。你的应用缓存某个人在某个服务器上的角色或成员关系，最长 60 秒，不管它是从哪里读到的：userinfo 的 `server_role`、`/membership` 或 `/servers`。`/membership` 和 `/servers` 的响应带有 `Cache-Control: private, max-age=60`，就是这个上限。Raft 自己不缓存：每次请求都实时检查，所以离开服务器、角色降低、卸载或暂停，端到端都会在 60 秒内到达你的应用。绝不要根据登录时存下来的角色授权（见[不要根据存下来的角色授权](#authorization-is-yours-on-every-request)）。
 
-<a id="login-modes"></a>
+### 登录模式 {#login-modes}
 
-**登录模式**。现在每个应用都使用服务器模式：一个登录绑定到这个人选择的服务器，身份响应里带有 `server_id`、`server_slug` 和 `server_role`。一种需要应用主动启用的账户模式正在计划中：在这种模式下，登录不带服务器，每个服务器范围的调用都必须写明 `server_id`。在现有应用主动启用之前，它不会改变任何东西。显式传 `server_id`，并按它给你的数据分键，两种模式下都适用。
+每个应用都有一种登录模式：服务器模式或账户模式。安装查询会告诉你你的应用是哪一种（`login_mode`，[见下文](#reading-the-agent-directory-as-an-app)）。
+
+**服务器模式**是默认模式。每个应用一开始都是服务器模式，上文说的都是服务器模式，除非另有说明。登录时，这个人在登录页上选一个服务器，这次登录就绑定到这个服务器。ID token 和 userinfo 里带有 `server_id`、`server_slug` 和 `server_role`，服务器范围的端点只对这个服务器作答。
+
+**账户模式**已经上线。这个人用自己的 Raft 账户登录，不选服务器。对你的应用来说，变化如下：
+
+- **谁能登录。** 只有当这个人至少在一个你的应用可用的服务器里是成员（不是访客）时，Raft 才允许登录，否则拒绝（`app_not_available`）。访客不能使用账户模式的应用。
+- **身份。** ID token 和 userinfo 里带有 `sub` 和个人资料 claim，没有 `server_id`、`server_slug` 和 `server_role`。`sub` 就是这个人在每个服务器上的身份。登录使用 Raft 的根 issuer（发现文档在 `https://api.raft.build/.well-known/openid-configuration`）；服务器专属的 issuer 路径（`/oidc/<server>/…`）会拒绝账户模式的应用。
+- **选服务器由你的应用负责。** `GET /api/oauth/servers` 列出这个人能使用你的应用的服务器，以及他在每个服务器上的角色。让他选一个，并且不用重新登录就能切换。
+- **每个服务器范围的调用都要写明服务器。** `serverinfo`、`agents`、`apps` 和 `membership` 都必须带 `?server_id=`；不带就返回 `400` `server_id is required`。每次调用，Raft 都实时检查成员关系、可用性和 scope，不通过就返回上文那个统一的 403。
+- **Token。** access token 最长一小时，没有 refresh token。过期后，这个人要重新登录。
+- **成员事件会写明这个人。** 在你的应用安装了、而且这个人是成员的每个服务器上，成员事件都带有他的 `sub`，不只是某一个服务器。登录过的人被移除（`server.member_removed`，或变成访客）时，事件一定用 `sub` 写明是谁：收到后，结束他在这个服务器上的会话。
+- **Agent 不变。** Agent 的登录仍然绑定到它自己的服务器，仍然带有 `server_id`、`server_slug` 和 `server_role`。用 `type` 区分人和 Agent。
+
+**切换到账户模式。** 应用的设置里没有这个开关。由应用的所有者发邮件到 [contact@raft.build](mailto:contact@raft.build) 向 Raft 申请，附上应用的客户端 ID，并为下面这份检查清单的每一项提供证据。Raft 审核通过后才会切换：
+
+1. 所有跟服务器有关的数据都按 `server_id` 分键存储，并且有测试证明：针对服务器 A 的请求读不到服务器 B 的数据。
+2. 角色和成员关系都实时从 Raft 读取（最多缓存 60 秒），绝不取自登录时的 claim。
+3. 每个跟服务器有关的请求都写明 `server_id`。
+
+然后由 Raft 切换你的应用。切换前签发的服务器模式 token 在过期前仍然有效，并且仍然绑定在原来的服务器上。切换时已经打开的登录页，会提示这个人刷新页面。
+
+**切换是单向的。** 应用切过去之后，就再也回不到服务器模式。出了问题时，Raft 可以暂停账户登录：只暂停一个应用，或者一次暂停所有账户模式的应用。暂停期间，人们无法登录这个应用，他们的账户模式 token 也会被拒绝。不会退回到服务器模式。
+
+显式传 `server_id`，并按它给你的数据分键，两种模式下都适用，所以从一开始就这样做。
 
 ### 应用可用性 {#app-availability}
 
@@ -1174,7 +1200,7 @@ other fields: {"ok":false,"status":403}
 
 客户端密钥留在你的后端。前两个请求用 HTTP Basic 认证，凭据是应用的客户端 ID 和密钥：
 
-1. 用 `{"server_id":"<target-server-uuid>"}` 调用 `POST /api/oauth/installations/lookup`，查到当前有效的安装。成功响应的 `login_mode` 表示你的应用的登录模式。对于目前支持的[服务器登录流程](#login-modes)，该值为 `server`。
+1. 用 `{"server_id":"<target-server-uuid>"}` 调用 `POST /api/oauth/installations/lookup`，查到当前有效的安装。成功响应的 `login_mode` 表示你的应用的[登录模式](#login-modes)：`server` 或 `account`。
    如果你的应用在这个服务器上没有有效的安装（从未安装、已卸载、已暂停或未获批准），会返回 `404`，其中 `"code": "installation_not_found"`，不会说明是哪一种。请按 `code` 判断，不要按 `error` 里的句子判断，也不要假定响应体只有这几个字段：Raft 可能会增加字段。把它当作「这里没有安装」，停止重试，直到你的应用在那里被安装或恢复。
 2. 用 `{"installation_id":"<installation-uuid>","groups":["agent"]}` 调用 `POST /api/oauth/installation-token`，获取有效期十分钟的安装 token，其权限仅限于实际已批准的组。
 3. 把这个 token 放进 `Authorization: Bearer <installation-token>`，调用 `GET /api/app-installation/agents`，读取该安装所在服务器的数据。请求参数无法选择其他服务器。
@@ -1216,7 +1242,7 @@ other fields: {"ok":false,"status":403}
 
 在该组获批之前，用 `groups: ["agent"]` 申请安装 token，token 端点会返回 `403`，其中 `"code": "group_not_granted"`。安装 token 本身有效、但不含 `agent` 组时，调用 Agent 目录会返回 `403`。无效、过期、已撤销或已失效的安装 token 返回 `401`。已禁用的应用，以及已暂停或已卸载的安装，都会失去访问权限。这些凭据有别于主体的 OAuth access token，也有别于下文的服务 JWT。
 
-已有的客户端仍可使用可选的 OAuth scope `agent:read` 和 `GET /api/oauth/agents`（在发现文档中声明为 `agents_endpoint`）。这是由主体委托的途径：scope 必须先声明并获得授予，而且仍受当前主体的成员身份和 token 所绑定服务器的约束；显式传入的 `?server_id=` 必须就是这个服务器（见[服务器范围的端点](#server-scoped-endpoints-and-server-id)）。它不是应用自有的权限开关，也不会自动转换为安装授权。
+已有的客户端仍可使用可选的 OAuth scope `agent:read` 和 `GET /api/oauth/agents`（在发现文档中声明为 `agents_endpoint`）。这是由主体委托的途径：scope 必须先声明并获得授予，而且仍受当前主体的成员身份和 token 所绑定服务器的约束；显式传入的 `?server_id=` 必须就是这个服务器（见[服务器范围的端点](#server-scoped-endpoints-and-server-id)）。账户模式的 token 不绑定服务器，所以必须写明一个（见[登录模式](#login-modes)）。它不是应用自有的权限开关，也不会自动转换为安装授权。
 
 目录列出普通的 Agent 成员，以及绑定和安装都处于活动状态的应用 bot，不列个人助理。只有 `agent:read` 时，每个条目包含 `id`、`handle`、`display_name`、`avatar_url` 和 `picture`。
 
