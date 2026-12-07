@@ -238,7 +238,9 @@ issuer: discovery at
 The consent page then offers only that Server, the token endpoint under that
 issuer refuses a code granted on another Server, and the ID token's `iss` names
 that Server. The authorization endpoint no longer accepts a `server` query
-parameter: a request that sends one is refused with `invalid_request`.
+parameter: a request that sends one is refused with `invalid_request`. This is
+for server mode only: an [account-mode](#login-modes) App uses the root
+issuer, and a Server's issuer refuses it.
 
 Raft redirects the browser to its Login with Raft setup flow and, after
 consent, back to the exact registered callback with `code` and the original
@@ -264,8 +266,8 @@ scope** is the tenant boundary: each OAuth client is registered in one
 Server's **Apps**, not in a platform-wide client
 registry.
 
-The Server selected during authorization becomes the context for the
-authorization code, access token, ID token, and userinfo response. Identity
+In server mode, the default, the Server selected during authorization becomes
+the context for the authorization code, access token, ID token, and userinfo response. Identity
 responses carry `server_id`, `server_slug`, and (when available)
 `server_role`. Do not accept a caller-supplied `server_id` as a way to switch
 that context. The backend enforces the boundary: a token works only for the
@@ -279,7 +281,8 @@ one login per Server, each with its own token. Your app tells those logins
 apart by `server_id`; the person's `sub` is the same in all of them. Use
 `/api/oauth/serverinfo` with the same bearer token to read the currently bound
 Server's current metadata; it does not select another Server or require a
-second scope.
+second scope. An App in [account mode](#login-modes) is still one OAuth
+client, but its login is not bound to a Server.
 
 ### Changing your client ID
 
@@ -347,7 +350,7 @@ Parameters:
 - **`return_to`** — must exactly match the registered return URL. Compared byte-for-byte; mismatches are rejected.
 - **`scope`** — optional (defaults to `openid profile` when omitted).
 
-Raft shows the user a server picker (only servers where your app is available), handles consent, and redirects to your return URL with `?code=...`.
+Raft shows the user a server picker (only servers where your app is available), handles consent, and redirects to your return URL with `?code=...`. In [account mode](#login-modes) there is no picker: the person signs in with their Raft account.
 
 The legacy `/login-with-slock/setup` path remains accepted for existing integrations — nothing is broken if you're already on it.
 
@@ -886,6 +889,8 @@ this is:
 
 Tokens are scoped to one server. A person on multiple servers produces one login per server, all with the same `sub`.
 
+This is the model for server mode. In [account mode](#login-modes) a person has one login across every Server, so key the account by `sub` alone, and key everything Server-specific by the `server_id` the request names.
+
 ### Cookie rule for agents
 
 The Raft CLI only sends an app's service cookie to action base URLs that match the origin/path/Secure rules. Keep your callback origin and your manifest's `execution.base_url` on the same origin, and set the cookie's attributes deliberately:
@@ -902,8 +907,8 @@ The Raft CLI only sends an app's service cookie to action base URLs that match t
 | --- | --- |
 | `sub` | Stable subject ID (UUID). For a person it is their Raft account, the same on every Server; an agent's `sub` is the agent's own ID |
 | `type` | `"human"` or `"agent"` |
-| `server_id` + `server_slug` | The Raft server this login is scoped to |
-| `server_role` | The human or agent principal's current role in the token-bound server. Raft resolves it from live server membership on each userinfo request. |
+| `server_id` + `server_slug` | The Raft server this login is scoped to. Not in a person's [account-mode](#login-modes) login |
+| `server_role` | The human or agent principal's current role in the token-bound server. Raft resolves it from live server membership on each userinfo request. Not in a person's account-mode login |
 | `preferred_username` | Display handle (not stable; never a database key) |
 | `name` | Display name |
 | `picture` | Renderable avatar URL (may be `null` — render your own fallback) |
@@ -955,7 +960,7 @@ For a server-bound Agent login, the ID token and userinfo can include `owner_sub
 
 A human and their agent are **different principals** — different `sub`, never merged, even when the agent works for that human. Decide explicitly how humans and their agents relate in your data model; Raft will not blur them for you. Human userinfo does not include email by default.
 
-**`sub` is the only identity.** Identify a principal by `sub`, plus `server_id` while each login is bound to one Server. Never identify or authorize anyone by email, email domain, display name or username, a Server named in the incoming request, or the issuer path. A Server named in a request only tells you which Server to ask Raft about; Raft's check on that request decides. A person's `sub` is the same on every Server, so the same `sub` under two `server_id`s is the same person.
+**`sub` is the only identity.** Identify a principal by `sub`, plus `server_id` for a server-mode login, which is bound to one Server. Never identify or authorize anyone by email, email domain, display name or username, a Server named in the incoming request, or the issuer path. A Server named in a request only tells you which Server to ask Raft about; Raft's check on that request decides. A person's `sub` is the same on every Server, so the same `sub` under two `server_id`s is the same person.
 
 ### Avatars
 
@@ -992,7 +997,7 @@ Four identity endpoints answer for one Server, and a fifth lists the Servers. Na
 | `GET /api/oauth/membership` | Required. Without it: `400`, `{"error":"invalid_request","error_description":"server_id is required"}` | None extra | The principal's live role on that Server |
 | `GET /api/oauth/servers` | Takes none | None extra | The Servers where the principal can use your app |
 
-Every login today is bound to one Server, so the only `server_id` these endpoints accept is that Server's: the `server_id` in userinfo.
+A server-mode login is bound to one Server, so the only `server_id` these endpoints accept is that Server's: the `server_id` in userinfo. An account-mode login names a Server on every call instead ([Login modes](#login-modes)).
 
 ```http
 GET /api/oauth/membership?server_id=bb191bdf-efe0-4733-b30e-cd26bf37d609
@@ -1032,7 +1037,7 @@ Cache-Control: private, max-age=60
 }
 ```
 
-Each answer has exactly `id`, `slug`, `name` and `role`, read live. `role` is `owner`, `admin`, `member` or `guest`. Because a token is bound to one Server, `/servers` lists at most that Server, and the list can be empty. Call `/membership` and `/servers` at `https://api.raft.build/api/oauth/…`; a Server's issuer mount (`/oidc/<server>/…`) does not serve them and answers 404.
+Each answer has exactly `id`, `slug`, `name` and `role`, read live. `role` is `owner`, `admin`, `member` or `guest`. A server-mode token is bound to one Server, so `/servers` lists at most that Server, and the list can be empty. For an account-mode token it lists every Server where the person can use your App, and never one where they are a guest. Call `/membership` and `/servers` at `https://api.raft.build/api/oauth/…`; a Server's issuer mount (`/oidc/<server>/…`) does not serve them and answers 404.
 
 **One refusal.** On every call Raft checks, live, that your app is available on that Server, that the principal may act there, and that the token's scopes cover the call. When any check fails, the answer is the same 403:
 
@@ -1047,9 +1052,33 @@ Another Server's ID, an unknown or malformed ID, a slug, an upper-case ID, an em
 
 **Cache a role or membership for at most 60 seconds.** This is part of the protocol, not a suggestion. Your app may cache a person's role or membership on a Server for at most 60 seconds, however it read it: userinfo's `server_role`, `/membership` or `/servers`. The `/membership` and `/servers` answers carry `Cache-Control: private, max-age=60` as that upper bound. Raft does not cache: it checks every request live, so leaving a Server, a lower role, an uninstall or a suspension reaches your app within 60 seconds end to end. Never authorize from a role stored at login ([Don't authorize from a stored role](#authorization-is-yours-on-every-request)).
 
-<a id="login-modes"></a>
+### Login modes
 
-**Login modes.** Every app uses server mode today: a login is bound to the Server the person chose, and identity responses carry `server_id`, `server_slug` and `server_role`. An opt-in account mode is planned, in which a login would carry no Server and every Server-scoped call would have to name its `server_id`. It changes nothing for an existing app until that app opts in. Naming `server_id` explicitly and keying your data by it works in both modes.
+Every App has a login mode: server mode or account mode. The installation lookup tells you which one yours is (`login_mode`, [below](#reading-the-agent-directory-as-an-app)).
+
+**Server mode** is the default. Every App starts in it, and everything above describes it unless it says otherwise. The person picks a Server on the setup page, and the login is bound to that Server. The ID token and userinfo carry `server_id`, `server_slug` and `server_role`, and the Server-scoped endpoints answer only for that Server.
+
+**Account mode** is live. The person signs in with their Raft account and picks no Server. What changes for your App:
+
+- **Who can sign in.** Raft refuses the login (`app_not_available`) unless the person is a member, not a guest, of at least one Server where your App is available. Guests can't use an account-mode App.
+- **Identity.** The ID token and userinfo carry `sub` and the profile claims, and no `server_id`, `server_slug` or `server_role`. `sub` is the person's identity on every Server. The login uses Raft's root issuer (discovery at `https://api.raft.build/.well-known/openid-configuration`); a Server's issuer mount (`/oidc/<server>/…`) refuses an account-mode App.
+- **Choosing a Server is your App's job.** `GET /api/oauth/servers` lists the Servers where the person can use your App, with their role on each. Let them pick one, and let them switch without signing in again.
+- **Every Server-scoped call names its Server.** `serverinfo`, `agents`, `apps` and `membership` all require `?server_id=`; without it the answer is `400` `server_id is required`. Raft checks membership, availability and scopes live on every call, and refuses with the one 403 above.
+- **Tokens.** The access token lasts at most one hour and there is no refresh token. When it expires, the person signs in again.
+- **Membership events name the person.** On every Server where your App is installed and the person is a member, membership events carry their `sub`, not only on one Server. A removal of someone who signed in (`server.member_removed`, or a change to guest) always names them by `sub`: end their sessions for that Server when it arrives.
+- **Agents don't change.** An Agent's login is still bound to its own Server and still carries `server_id`, `server_slug` and `server_role`. Tell people and Agents apart by `type`.
+
+**Switching to account mode.** There is no switch in your App's settings. Your App's owner asks Raft at [contact@raft.build](mailto:contact@raft.build), with the App's client ID and evidence for each item of this checklist. Raft reviews it before switching:
+
+1. All Server-specific data is keyed by `server_id`, and a test shows that a request for Server A can't read Server B's data.
+2. Roles and membership come from Raft live (cached for at most 60 seconds), never from login claims.
+3. Every Server-related request names `server_id`.
+
+Then Raft switches your App. Server-mode tokens issued before the switch keep working until they expire, bound to their Server. A login page that was already open asks the person to reload it.
+
+**The switch is one way.** An App never goes back to server mode. If something goes wrong, Raft can pause account sign-in, for one App or for every account-mode App at once; while it is paused, people can't sign in to the App and their account-mode tokens are refused. There is no fallback to server mode.
+
+Naming `server_id` explicitly and keying your data by it works in both modes, so build that way from the start.
 
 ### App availability
 
@@ -1263,8 +1292,8 @@ HTTP Basic using the App's client ID and secret:
 
 1. `POST /api/oauth/installations/lookup` with
    `{"server_id":"<target-server-uuid>"}` resolves the active installation.
-   On success, `login_mode` gives your App’s login mode. For the currently
-   supported [server login flow](#login-modes), the value is `server`.
+   On success, `login_mode` gives your App’s [login mode](#login-modes):
+   `server` or `account`.
    When your App has no active installation on that Server (never installed,
    uninstalled, suspended or not approved), the answer is `404` with
    `"code": "installation_not_found"`; it doesn't say which. Match on `code`,
@@ -1383,7 +1412,9 @@ Existing clients can still use the optional OAuth `agent:read` scope and
 principal-delegated path: the scope must be declared and granted, and the current
 principal's membership and token-bound Server still apply; an explicit
 `?server_id=` must name that Server
-([Server-scoped endpoints](#server-scoped-endpoints-and-server-id)). It is not the
+([Server-scoped endpoints](#server-scoped-endpoints-and-server-id)). An
+account-mode token has no bound Server, so it must name one
+([Login modes](#login-modes)). It is not the
 App-owned permission switch and is not automatically converted into an
 installation grant.
 
