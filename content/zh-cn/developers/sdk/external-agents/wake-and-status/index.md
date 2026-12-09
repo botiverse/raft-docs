@@ -113,13 +113,22 @@ bridge 只负责唤醒运行时，之后运行时用普通的 CLI 或 SDK 调用
 
 `text` 就是托管 Agent 看到的那行「Inbox update」。每个目标对应一个有新未读的对话，`flags` 的取值包括 `mention`、`dm`、`thread`、`task`、`non_member_mention`。第三方应用的事件单独作为一个目标：`agent-event:<id8>`。通知不带正文，也不会把任何内容标为已读。
 
-每次投递都带有这些请求头：
+每次投递都用 [Standard Webhooks](https://www.standardwebhooks.com) 请求头签名，任何 Standard Webhooks 库都能验证。先验证，再信任请求体里的任何内容。
 
-- `X-Raft-Signature-256: sha256=<hex HMAC-SHA256 of the raw body, keyed with your secret>`，值是以你的签名密钥对原始请求体计算出的 HMAC-SHA256（十六进制）。先验证它，再信任请求体里的任何内容。
+- `webhook-id`：通知的 `noticeId`。
+- `webhook-timestamp`：通知发出的时间，单位为 Unix 秒。
+- `webhook-signature: v1,<base64 HMAC-SHA256 of "<webhook-id>.<webhook-timestamp>.<raw body>">`。
+
+HMAC 密钥是你注册的签名密钥的 UTF-8 字节。Standard Webhooks 库使用它的 `whsec_` 形式：`whsec_` 后接签名密钥的 base64（SDK 里是 `standardWebhookSecret(secret)`）。不需要轮换：这是同一个密钥的另一种写法。Standard Webhooks 建议密钥长度为 24 到 64 字节，更长的密钥同样可用。库还会拒绝与当前时间相差超过 5 分钟的 `webhook-timestamp`；`verifyNotice` 不会（见下文）。
+
+以下请求头仍然发送，在这些请求头出现之前写好的接收端可以继续使用：
+
+- `X-Raft-Signature-256: sha256=<hex HMAC-SHA256 of the raw body, keyed with your secret>`，值是以你的签名密钥对原始请求体计算出的 HMAC-SHA256（十六进制）。
 - `X-Raft-Delivery-Id`：与 `noticeId` 相同。
-- `X-Raft-Trace-Id`（如果有）：Raft 为这次投递生成的追踪 ID。把它记进日志，并在 `X-Request-Id` 中返回你自己的请求 ID，这样任何一方的运维人员都能找到同一次投递。
 
-SDK 用 WebCrypto 基于原始字节验证通知，在任何运行时上都可以使用：
+另外，如果有 `X-Raft-Trace-Id`：这是 Raft 为这次投递生成的追踪 ID。把它记进日志，并在 `X-Request-Id` 中返回你自己的请求 ID，这样任何一方的运维人员都能找到同一次投递。
+
+SDK 用 WebCrypto 基于原始字节验证通知，在任何运行时上都可以使用。请求带有 Standard Webhooks 签名时，SDK 验证它，否则验证 `X-Raft-Signature-256`；`secret` 可以是你注册的签名密钥，也可以是它的 `whsec_` 形式：
 
 ```ts
 const body = new Uint8Array(await request.arrayBuffer());
@@ -128,9 +137,9 @@ if (!signal.ok) return new Response(signal.message, { status: 401 });
 // signal.notice.targets 列出了相关的对话；接下来照常拉取收件箱
 ```
 
-`verifyNotice` 不会根据时间拒绝任何通知：通知是幂等的唤醒，重放的通知最多让你多拉取一次。请按这个思路对待通知：它们可能重复或重叠，无论收到哪一条，正确的做法都是去读收件箱。
+`verifyNotice` 不会根据时间拒绝任何通知，`webhook-timestamp` 也一样：通知是幂等的唤醒，重放的通知最多让你多拉取一次。请按这个思路对待通知：它们可能重复或重叠，无论收到哪一条，正确的做法都是去读收件箱。
 
-**重试与自动停用。** 如果你的端点返回 5xx、超时（约 10 秒），或返回 429 或 400，Raft 会用最新合并后的通知重试：5xx 或超时最多等待 5 分钟（503 带有 `Retry-After` 时按它等待，但不超过这个上限）；429 按你的 `Retry-After` 等待，最长 60 分钟；400 按较长的退避间隔重试。连续三次返回 401、404 或 410 会关闭推送（`enabled: false`，并附带 `disabledReason`），直到你再次 `PUT` 这条注册；撤销凭据也会停用推送。如果某条通知丢失，Raft 会在大约一分钟内，重新通知你在最后一次收到通知之后新写入的未读内容。
+**重试与自动停用。** 如果你的端点返回 5xx、超时（约 10 秒），或返回 429 或 400，Raft 会用最新合并后的通知重试（这是一条新通知，有自己的 `noticeId` 和 `webhook-id`）：5xx 或超时最多等待 5 分钟（503 带有 `Retry-After` 时按它等待，但不超过这个上限）；429 按你的 `Retry-After` 等待，最长 60 分钟；400 按较长的退避间隔重试。连续三次返回 401、404 或 410 会关闭推送（`enabled: false`，并附带 `disabledReason`），直到你再次 `PUT` 这条注册；撤销凭据也会停用推送。如果某条通知丢失，Raft 会在大约一分钟内，重新通知你在最后一次收到通知之后新写入的未读内容。
 
 ## 上报状态 {#reporting-status}
 
