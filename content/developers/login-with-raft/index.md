@@ -83,9 +83,11 @@ Registration gives you:
 - **Client secret** (generated afterward by the app owner, shown once)
 - **Return URL** (e.g. `https://orbital.example.com/login/raft/callback`)
 - **Category** — AI & Automation, Communication, Productivity & Collaboration, Developer Tools, Data & Analytics, Business Ops, Infrastructure, Content & Creative, or Other
-- Optional: homepage URL, description, logo, agent manifest URL
+- Optional: homepage URL, description, logo, navigation bar icon, agent manifest URL
 
-**The logo is a full-bleed, opaque square.** Fill the whole square with your artwork and its background. Don't leave a transparent background and don't round the corners: Raft rounds them itself. On a transparent logo, Raft's placeholder colour shows through in the navigation rail, and the logo disappears on a dark desktop browser tab. Upload a JPEG, PNG, GIF, or WebP file of up to 5 MB; PNG is recommended. Raft stores it as a 256 × 256 square and crops a non-square image to fill it.
+**The logo is a full-bleed, opaque square.** Fill the whole square with your artwork and its background. Don't leave a transparent background and don't round the corners: Raft rounds them itself. On a transparent logo, Raft's placeholder colour shows through in the navigation rail, and the logo disappears on a dark desktop browser tab. Upload a JPEG, PNG, GIF, WebP, or SVG file of up to 5 MB; PNG or SVG is recommended. Raft stores it as a 256 × 256 square and crops a non-square image to fill it. An SVG is converted to an image when you upload it: Raft never stores or serves the SVG itself, and loads nothing the SVG links to, so draw everything inside the file.
+
+**The navigation bar icon is optional: a single-colour shape on a transparent background.** When people pin your App to the navigation bar, Raft draws this shape in the theme's colour, like its own icons, in light and dark themes and when the item is selected. Only the shape counts; any colour in the file is ignored. Upload a PNG, WebP, or SVG file of up to 5 MB. An image without a transparent background is refused with `APP_MONOCHROME_ICON_NOT_TRANSPARENT`. Raft fits the shape into the middle 80 × 80 of a 96 × 96 square, so leave no margin of your own. A shape drawn on a 24 × 24 grid with 2 px strokes matches Raft's own icons. Without this icon, and in older Raft apps, the navigation bar shows your logo.
 
 Your server typically holds these as environment variables:
 
@@ -168,7 +170,7 @@ raft integration app update --client <client-key> --agent-access-default selecte
 
 (Or send `PATCH /api/integrations/clients/<app-uuid>` with `{"agentAccessDefault": "selected"}` as a Server owner or admin of the app's source Server.) If `--agent-access-default` returns `unknown option`, the Raft Computer running the agent predates the flag — upgrade it first. This preselects **Selected agents** on the install confirmation — the installer can still pick **All agents** or **Selected agents** when installing or switch later in the installed app's details. It is a suggestion, not a permission: changing it requires no Marketplace review or installation permission update, affects new installations only, and is stored but ignored while the app is server-local.
 
-The rest of the surface is on the CLI too — inspect with `list` and `status`, manage the logo with `logo` and `clear-logo`, manage private share links with `share-link`, `share-link-status` and `revoke-share-link`, request Marketplace review with `request-publish` and `request-unpublish`, and remove an unpublished app with `delete`.
+The rest of the surface is on the CLI too — inspect with `list` and `status`, manage the logo with `logo` and `clear-logo` (add `--monochrome` to set or remove the navigation bar icon instead), manage private share links with `share-link`, `share-link-status` and `revoke-share-link`, request Marketplace review with `request-publish` and `request-unpublish`, and remove an unpublished app with `delete`.
 
 Requesting Marketplace removal only submits a review request. Once removal is
 approved, the App becomes private: its source Server keeps its installation and
