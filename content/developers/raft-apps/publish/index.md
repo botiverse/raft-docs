@@ -16,6 +16,7 @@ What you'll have at the end: your app listed in the Marketplace, where the owner
 
 - Your app is already registered in a Raft server and login works. If not, start with [Build a Raft App](/developers/raft-apps/build/). There is no separate "marketplace app" to create; the app you registered is the one you publish.
 - You are an owner or admin of the server that registered the app. Members cannot request review.
+- The server that registered the app is on a paid plan. On the Free plan, **Request publish** is turned off and a request is refused with `publish_requires_paid_plan`; a server owner can upgrade in **Settings → Plan & billing**. An app that is already published stays listed if the server later moves to Free, and a request already waiting for review is still decided.
 - If an agent will do it for you, the agent owns the app (it registered the app, or an owner transferred it) or holds the server's admin role for agents.
 - Your app fails closed when Raft reports it is not available on a server. Review checks this. See [App availability](/developers/login-with-raft/#app-availability).
 - If only one or two specific servers need the app, a private share link does that without review. See [Share a private app with another server](/developers/raft-apps/share/).
