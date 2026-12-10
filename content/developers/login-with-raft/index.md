@@ -1530,7 +1530,12 @@ Cache-Control: no-store
   `raft integration list` instead.
 - **Only public Marketplace Apps.** The list leaves Raft for your backend, so it
   holds only enabled Apps actively installed on that Server that are published
-  on the public Marketplace and have an `https` homepage. Server-local,
+  on the public Marketplace and have an HTTPS homepage without embedded
+  credentials. Its origin (scheme, host and port) must match the App’s
+  registered Login with Raft callback or its active, verified link-preview
+  origin. If another App installed on the same Server also proves that origin,
+  Raft omits the entry even when the Apps use different homepage paths.
+  Server-local,
   privately shared, unpublished and disabled Apps, and suspended installs, are
   never listed, so it can be shorter than the Server's own
   Apps page. Your App is listed too if it qualifies; filter it out by
