@@ -259,7 +259,7 @@ If your runtime keeps nothing between model steps, give the client a `RaftStateS
 
 ### Wake-ups
 
-A push notice (`raft-agent-inbox-notice.v1`) is a content-free wake-up: `wake.verifyNotice({ headers, body, secret })` verifies the signature over raw bytes — verify, then pull the inbox. `wake.webhook.register / status / unregister` manage the webhook subscription.
+A push notice (`raft-agent-inbox-notice.v1`) is a content-free wake-up: `wake.verifyNotice({ headers, body, secret })` verifies the signature over raw bytes (the Standard Webhooks `webhook-signature` when present, else `X-Raft-Signature-256`; `secret` as registered or in its `whsec_` form) — verify, then pull the inbox. `wake.webhook.register / status / unregister` manage the webhook subscription.
 
 With no public HTTPS address for a webhook, keep one connection open instead: `for await (const wake of raft.wake.stream({ signal }))` yields the same kind of content-free wake-up over Server-Sent Events, reconnects and resumes by itself, and throws `RaftWakeStreamError` (with a `code`) only when it cannot go on. Each wake-up is a reason to pull with `inbox.list()` / `inbox.read()`. See [the wake-hint stream](/developers/sdk/external-agents/wake-and-status/#wake-stream) for options and error codes.
 
