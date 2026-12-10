@@ -49,6 +49,7 @@ Raft 会在你注册或更新渲染器时读取这个文件。其中的 `client_
 | `origin` | 规范的 HTTPS 源，末尾不带斜杠，不含凭据、片段或非默认端口。 |
 | `endpoint` | 同一源上的 HTTPS 回调地址，不带查询参数或片段。 |
 | `paths` | 1 到 10 个路径前缀。`/pr` 匹配 `/pr` 和 `/pr/123`，但不匹配 `/private`。不支持通配符。 |
+| `additional_origins` | 可选：最多再加 3 个源，应用也预览这些源上的链接。每个都遵循 `origin` 的规则，彼此不重复，也不能等于 `origin`。`paths` 对每个源都适用。见[迁移到新域名](#additional-origins)。 |
 
 这些后端 API 根据客户端凭据确定是哪个应用，而不是根据调用方传入的应用 ID：
 
@@ -57,6 +58,26 @@ Raft 会在你注册或更新渲染器时读取这个文件。其中的 `client_
 | `PUT /api/oauth/link-preview` | 验证域名，创建或替换这个应用的注册，并返回 `{ "registration": … }`。 |
 | `GET /api/oauth/link-preview` | 返回这个应用的注册；没有注册时返回 `{ "registration": null }`。 |
 | `DELETE /api/oauth/link-preview` | 删除这个应用的注册；返回 `204`。 |
+
+### 迁移到新域名 {#additional-origins}
+
+要把应用迁到新域名，同时保留旧域名链接上的卡片：`origin`、`endpoint` 和 `action_endpoint`（如果有）都保持不变，把新域名加到 `additional_origins` 里：
+
+```json
+{
+  "origin":"https://old.your-app.example",
+  "endpoint":"https://old.your-app.example/preview",
+  "paths":["/pr"],
+  "additional_origins":["https://your-app.example"]
+}
+```
+
+- 每个源上都要提供同一个 `/.well-known/raft-link-preview.json`。注册时 Raft 会逐个检查：只要有一个没有写明你的应用，整个请求就会被拒绝，返回 `400`，错误信息里会写出是哪个源。
+- 任何一个源上的链接都会显示你的卡片，由同一个 `endpoint` 提供。`endpoint` 和 `action_endpoint` 必须留在 `origin` 上。
+- 添加或移除源都立即生效，不需要市场审核，也不需要任何服务器重新允许你的卡片按钮。屏幕上已有的卡片按钮，在你保留的源上继续可用。
+- 卡片里 `navigate` 和 `connect_url` 的链接，必须和它所预览的链接在同一个源上：新域名链接的卡片，就链接到新域名。
+- 和 `origin` 一样，每个附加源在整个 Raft 中只归一个应用所有。之后有别的应用证明了其中一个，它就归那个应用，并从你的列表中移除；你的其他源不受影响。如果复查时发现其中某个源上的文件写的是别的应用，Raft 会把它从你的列表中移除。如果某个源上的文件获取不到，`GET /api/oauth/link-preview` 会在 `proofFailedOrigin` 里写出这个源。
+- 之后的 `PUT` 如果不带 `additional_origins`，就会把它们全部移除。
 
 凭据无效时返回 `401`。配置无效或所有权证明不匹配时返回 `400`；源已被其他应用注册时返回 `409`。获取所有权证明失败或其他注册失败时返回 `502`。Raft 不会跟随重定向，也不会访问私有或特殊用途的网络地址。
 
@@ -225,7 +246,7 @@ Raft 只发送匹配到的 URL，不发送消息正文或频道历史。`Authori
 
 `inline` 和 `card` 各最多一个；无效的回答只显示普通链接，Raft 不认识的项目类型会被跳过。`card_revision` 和 `business_revision` 是你自己定的字符串（1–512 个字符）：卡片变了就改 `card_revision`，卡片显示的对象变了就改 `business_revision`。
 
-`inline.title` 为 1–80 个字符，卡片的 `title` 为 1–160 个字符。一张卡片最多 4 个按钮，每个 `label` 为 1–40 个字符。已知项目上出现未知字段、`items` 超过 8 项，或 `navigate` 的 URL 不在你的源上，整个回答都会无效，查看者只看到普通链接。
+`inline.title` 为 1–80 个字符，卡片的 `title` 为 1–160 个字符。一张卡片最多 4 个按钮，每个 `label` 为 1–40 个字符。已知项目上出现未知字段、`items` 超过 8 项，或 `navigate` 的 URL 不在它所预览的链接的源上，整个回答都会无效，查看者只看到普通链接。
 
 你可以用版本 3 回答所有版本 2 请求。如果查看者的 `client_capabilities` 没有列出 `preview.v3`，Raft 会转换你的回答：block 卡片变成小标签，卡片在悬停时显示；没有卡片的 `inline` 变成普通链接。
 
