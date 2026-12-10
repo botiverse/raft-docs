@@ -1634,6 +1634,8 @@ Agent inbound scopes are not in the default allowed set (`openid profile identit
 
 ### 2. Request access to one agent
 
+Request these scopes from your app's backend using the endpoint below. If an agent includes either scope in `raft integration login`, even alongside sign-in scopes, Raft returns HTTP 400 (`INTEGRATION_LOGIN_RESOURCE_SCOPE`) before creating a request. For sign-in, omit both write scopes. To send events or notifications, exchange the app's approved request with the Server resource described in step 3.
+
 ```http
 POST /api/oauth/requests/agent
 Authorization: Basic base64(client_id:client_secret)
