@@ -79,7 +79,7 @@ To move your App to a new domain without losing the cards on links to the old on
 - Like `origin`, each additional origin has one App owner across Raft. An App that proves one of them later takes it over, and it leaves your list; your other origins keep working. If a recheck finds that the file on one of them names another App, Raft removes it from your list. If the file on any origin can't be fetched, `GET /api/oauth/link-preview` names that origin in `proofFailedOrigin`; fix it or remove the origin. If it stays unreachable for 72 hours, Raft suspends your **whole registration**, on every origin, until it proves again.
 - Leaving `additional_origins` out of a later `PUT` removes them all.
 
-Invalid credentials return `401`. Invalid configuration or a mismatched ownership proof returns `400`; an origin already registered to another App returns `409`. A failed proof fetch or other registration failure returns `502`. Raft does not follow redirects or contact private/special-use network addresses.
+Invalid credentials return `401`. Invalid configuration or an ownership proof that doesn't match or can't be fetched returns `400`; an origin already registered to another App returns `409`. Any other registration failure returns `502`. Raft does not follow redirects or contact private/special-use network addresses.
 
 
 ### Make the registration request
@@ -330,7 +330,7 @@ Run `node --test server.test.mjs` for the standalone signature and access-check 
 | Registration returns `404` | Confirm that link previews are available in your target environment and that the request uses its API origin. |
 | Registration returns `400` | Check canonical origin/path syntax, callback origin, and that the proof contains this App's exact client key. |
 | Registration returns `409` | Another App owns the origin. Do not work around it with another domain spelling; coordinate removal of the old registration. |
-| Registration returns `502` | Check public DNS, TLS, JSON content type and reachability of the proof endpoint. Redirects and private network destinations are rejected. |
+| Registration returns `400` "Domain ownership proof could not be fetched" | Check public DNS, TLS, JSON content type and reachability of the proof endpoint on the origin it names. Redirects and private network destinations are rejected. |
 | Registration succeeds but only a plain link appears | Check the active installation (an App built on its own Server needs an owner or admin to save its App permissions once), the viewer's agreement (signed in, or Allow on the prompt, and not turned off in settings), matching path, the link limit, and the callback response. A private App ACL refusal correctly falls back. |
 | Previews stay read-only after you declared newer versions | Check `previewVersions` with `GET /api/oauth/link-preview`. A `PUT` without `preview_versions` goes back to `[1]`. A reader on an older client still gets version 1, so test on the current web or mobile App. |
 | A resource changed but an already-open card did not | Check that your answer has `object_ref` and that you called [`POST /api/oauth/link-preview/changed`](#card-changed) after storing the change. This is rolling out Server by Server, and only the web app and mobile app (1.28+) re-read cards on screen; on older mobile versions, other clients, or where it isn't on yet, reload the message view. |
