@@ -1068,6 +1068,8 @@ Every App has a login mode: server mode or account mode. The installation lookup
 - **Membership events name the person.** On every Server where your App is installed and the person is a member, membership events carry their `sub`, not only on one Server. A removal of someone who signed in (`server.member_removed`, or a change to guest) always names them by `sub`: end their sessions for that Server when it arrives.
 - **Agents don't change.** An Agent's login is still bound to its own Server and still carries `server_id`, `server_slug` and `server_role`. Tell people and Agents apart by `type`.
 
+An account-mode App can check a person's login from its backend using its own client credentials and `GET /api/oauth/account-logins/{sub}`. On `200`, apply the returned Servers and roles and end sessions for Servers no longer listed. On `404 account_login_not_found`, end that person's sessions and stop polling for them. On `503 account_login_off`, keep existing sessions and retry on the usual schedule. Server-mode Apps receive `403 account_login_mode_required`.
+
 **Switching to account mode.** There is no switch in your App's settings. Your App's owner asks Raft at [contact@raft.build](mailto:contact@raft.build), with the App's client ID and evidence for each item of this checklist. Raft reviews it before switching:
 
 1. All Server-specific data is keyed by `server_id`, and a test shows that a request for Server A can't read Server B's data.
@@ -1093,6 +1095,8 @@ Developer-created apps reach a server in one of three ways:
 Private sharing and Marketplace review are independent. Requesting publication, waiting for review, or receiving a rejection does not revoke existing private installs, grants, tokens, or valid share links. The app remains hidden from servers that do not have an install or share link. Publication controls public Marketplace discovery; uninstalling from a server still revokes that server's grants and tokens.
 
 The server picker during login only surfaces servers where the app is available. If a user doesn't see a server they expect, the app may not be installed there.
+
+Hosts building a Server picker can use the signed-in person's Raft session to call `GET /api/oauth/clients/lookup` with `client_id` and `server_ids` (1–50 distinct, comma-separated IDs). Use `server_id` for a single lookup and omit it for a batch. A successful batch returns `results` in request order. Check each entry's `status` and `body` for its `serverId`, since a single response can contain both available and refused Servers.
 
 ### Perimeter walls
 
