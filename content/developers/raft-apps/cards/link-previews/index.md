@@ -49,6 +49,7 @@ Keep the client secret in your backend's secret storage. Never put it into chat,
 | `origin` | Canonical HTTPS origin with no trailing slash, credentials, fragment or non-default port. |
 | `endpoint` | HTTPS callback on the same origin, without a query or fragment. |
 | `paths` | One to ten path prefixes. `/pr` matches `/pr` and `/pr/123`, but not `/private`. Wildcards are not supported. |
+| `additional_origins` | Optional: up to three more origins whose links your App previews, each following the `origin` rules, distinct and not `origin` itself. `paths` apply on each. See [Move to a new domain](#additional-origins). |
 
 The backend APIs select the App from its client credentials, not from a caller-supplied App ID:
 
@@ -58,7 +59,27 @@ The backend APIs select the App from its client credentials, not from a caller-s
 | `GET /api/oauth/link-preview` | Return this App's registration, or `{ "registration": null }`. |
 | `DELETE /api/oauth/link-preview` | Remove this App's registration; returns `204`. |
 
-Invalid credentials return `401`. Invalid configuration or a mismatched ownership proof returns `400`; an origin already registered to another App returns `409`. A failed proof fetch or other registration failure returns `502`. Raft does not follow redirects or contact private/special-use network addresses.
+### Move to a new domain {#additional-origins}
+
+To move your App to a new domain without losing the cards on links to the old one, keep `origin`, `endpoint` and any `action_endpoint` as they are and add the new domain to `additional_origins`:
+
+```json
+{
+  "origin":"https://old.your-app.example",
+  "endpoint":"https://old.your-app.example/preview",
+  "paths":["/pr"],
+  "additional_origins":["https://your-app.example"]
+}
+```
+
+- Serve the same `/.well-known/raft-link-preview.json` on every origin. Raft checks each one when you register: if any of them doesn't name your App, the whole request is refused with `400` and the error names that origin.
+- Links on any of the origins get your cards, from the one `endpoint`. `endpoint` and `action_endpoint` must stay on `origin`.
+- Adding or removing an origin applies at once. It needs no Marketplace review and no Server has to allow your card buttons again. Card buttons already on screen keep working on the origins you keep.
+- A card's `navigate` and `connect_url` links must stay on the origin of the link it previews: a card for a link on the new domain links to the new domain.
+- Like `origin`, each additional origin has one App owner across Raft. An App that proves one of them later takes it over, and it leaves your list; your other origins keep working. If a recheck finds that the file on one of them names another App, Raft removes it from your list. If the file on any origin can't be fetched, `GET /api/oauth/link-preview` names that origin in `proofFailedOrigin`; fix it or remove the origin. If it stays unreachable for 72 hours, Raft suspends your **whole registration**, on every origin, until it proves again.
+- Leaving `additional_origins` out of a later `PUT` removes them all.
+
+Invalid credentials return `401`. Invalid configuration or an ownership proof that doesn't match or can't be fetched returns `400`; an origin already registered to another App returns `409`. Any other registration failure returns `502`. Raft does not follow redirects or contact private/special-use network addresses.
 
 
 ### Make the registration request
@@ -226,7 +247,7 @@ There's no version 3 request. Answer the version 2 request with version 3, an or
 
 Send at most one `inline` and one `card`; an invalid answer shows the plain link, and Raft skips item types it doesn't know. `card_revision` and `business_revision` are strings you choose (1–512 characters): change `card_revision` when the card changes, and `business_revision` when the thing it shows changes.
 
-`inline.title` is 1–80 characters and a card's `title` 1–160. A card has at most 4 buttons, each `label` 1–40 characters. An unknown field on a known item, more than 8 items, or a `navigate` URL off your origin makes the whole answer invalid, and the reader sees the plain link.
+`inline.title` is 1–80 characters and a card's `title` 1–160. A card has at most 4 buttons, each `label` 1–40 characters. An unknown field on a known item, more than 8 items, or a `navigate` URL off the origin of the link it previews makes the whole answer invalid, and the reader sees the plain link.
 
 You can answer version 3 to every version 2 request. For a reader whose `client_capabilities` doesn't list `preview.v3`, Raft converts your answer: a block card becomes a label with the card on hover, and an `inline` with no card becomes the plain link.
 
@@ -309,7 +330,7 @@ Run `node --test server.test.mjs` for the standalone signature and access-check 
 | Registration returns `404` | Confirm that link previews are available in your target environment and that the request uses its API origin. |
 | Registration returns `400` | Check canonical origin/path syntax, callback origin, and that the proof contains this App's exact client key. |
 | Registration returns `409` | Another App owns the origin. Do not work around it with another domain spelling; coordinate removal of the old registration. |
-| Registration returns `502` | Check public DNS, TLS, JSON content type and reachability of the proof endpoint. Redirects and private network destinations are rejected. |
+| Registration returns `400` "Domain ownership proof could not be fetched" | Check public DNS, TLS, JSON content type and reachability of the proof endpoint on the origin it names. Redirects and private network destinations are rejected. |
 | Registration succeeds but only a plain link appears | Check the active installation (an App built on its own Server needs an owner or admin to save its App permissions once), the viewer's agreement (signed in, or Allow on the prompt, and not turned off in settings), matching path, the link limit, and the callback response. A private App ACL refusal correctly falls back. |
 | Previews stay read-only after you declared newer versions | Check `previewVersions` with `GET /api/oauth/link-preview`. A `PUT` without `preview_versions` goes back to `[1]`. A reader on an older client still gets version 1, so test on the current web or mobile App. |
 | A resource changed but an already-open card did not | Check that your answer has `object_ref` and that you called [`POST /api/oauth/link-preview/changed`](#card-changed) after storing the change. This is rolling out Server by Server, and only the web app and mobile app (1.28+) re-read cards on screen; on older mobile versions, other clients, or where it isn't on yet, reload the message view. |
