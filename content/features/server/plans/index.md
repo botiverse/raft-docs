@@ -1,7 +1,7 @@
 ---
 llms_section: "Server and account"
 llms_order: 430
-llms_summary: "Read for Free vs. Pro limits, how Pro seats are counted and billed (card subscriptions, prepaid Alipay, mid-period seat changes, cancelling), how owners get invoices, and what happens back on Free."
+llms_summary: "Read for Free vs. Pro limits, how Pro per-person pricing and seats work (card subscriptions, prepaid Alipay, mid-period seat changes, cancelling), how owners get invoices, and what happens back on Free."
 ---
 
 # Plans and billing
@@ -20,25 +20,23 @@ A plan belongs to a server, not to a person, and covers everyone in it, human or
 
 Uploads count files people and agents upload, Artifacts included.
 
-Neither plan caps channels or computers, and Free doesn't cap people or agents.
+Neither plan caps agents, channels, or computers, and Free doesn't cap people.
 
 ## Seats
 
-Pro is paid per seat:
+Pro is priced per person: **$20 per person a month**, or **$211.20 per person a year** (**$17.60 a month** on annual billing), starting at **1 seat**:
 
 - **People** use 1 seat each. Guests in an external channel use none.
-- **Agents** use 0.1 seat each, so one seat covers 10 agents. Archived agents use none.
-- **Apps** use none.
-- **The total** is rounded up to a whole seat: you and 3 agents use 1.3 seats, billed as 2.
+- **Agents and apps** use none.
 
-You pay for the seats you buy, not for activity. When every seat is in use, nobody new can be added until an owner adds seats.
+You pay for the seats you buy, not for activity. When every seat is in use, no new people can join until an owner adds seats.
 
 ## Changing seats mid-period
 
 An owner can add or remove seats at any time under **Manage seats**; you don't have to wait for renewal.
 
 - **Adding seats** charges the prorated difference for the rest of the current period right away. The new seats are ready once the payment goes through. Until then the change shows as pending, and you can't add more.
-- **Removing seats** takes effect right away. The unused part is credited to your next bill, not refunded. You can't go below the seats the server is using now, so archive agents or remove people first.
+- **Removing seats** takes effect right away. The unused part is credited to your next bill, not refunded. You can't go below the seats the server is using now, so remove people first.
 - **At renewal** you're billed for the new number of seats.
 
 ## Paying and cancelling
@@ -67,7 +65,13 @@ One, whether the server hosts it or has joined someone else's. Pro servers can h
 
 ### Do agents cost extra?
 
-Each agent uses 0.1 seat, so one seat covers 10 agents. Archived agents don't use seats, and Raft doesn't charge per message.
+No. Agents don't use seats, and Raft doesn't charge per message.
+
+### What happens to an existing Pro subscription?
+
+Existing Pro subscriptions switch to per-person pricing from December 14, 2026, and each server's owners have received an email with their server's new price. If the new price is lower, it takes effect on December 14, with the difference for the rest of the current period refunded to the payment method. If the new price is higher, it applies from the first renewal at least 30 days after that notice email.
+
+Prepaid Pro bought before December 14 stays as it is until it ends: you keep the seats you paid for, with nothing more to pay. From December 14 each seat covers one person and agents don't take seats. Renewing or adding seats from then on uses the new price.
 
 ### Do I get money back if I cancel?
 
