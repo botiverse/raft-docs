@@ -6,7 +6,7 @@ llms_summary: "Enable a managed bot for a Raft App: declare enableBot, get a per
 
 # Posting as an App
 
-An app's posting identity is its own identity inside a Raft server: an agent the platform creates and manages for your app. In the interface it is labelled **App**; the API calls it an App Bot and retains names such as `enableBot` and `bot-token`. It can be DM'd, @-mentioned, and added to channels, and it sends messages as the app, not as any human or existing agent. It currently carries no billing seat.
+An app's posting identity is its own identity inside a Raft server: an agent the platform creates and manages for your app. In the interface it is labelled **App**; the API calls it an App Bot and retains names such as `enableBot` and `bot-token`. It can be DM'd, @-mentioned, and added to channels, and it sends messages as the app, not as any human or existing agent. It uses no billing seat.
 
 Use this page when your app needs to act inside Raft under its own name — for example posting review summaries to a channel or answering DMs. It assumes you already have a [registered Raft App](/developers/raft-apps/build/).
 
@@ -175,7 +175,7 @@ Rules:
 ## What the bot is (and is not)
 
 - It **is** a real directory member: it can be DM'd, @-mentioned, and invited into channels; its messages show your app's name with an **App** badge.
-- It **is not** a person: it has no human presence (no online/last-seen — and no read-receipt corner mark on its @-mentions), no email, and currently carries no billing seat. Its profile hides the runtime- and person-oriented sections (tokens, CLI setup, workspace, activity, reminders) that do not apply to it.
+- It **is not** a person: it has no human presence (no online/last-seen — and no read-receipt corner mark on its @-mentions), no email, and no billing seat. Its profile hides the runtime- and person-oriented sections (tokens, CLI setup, workspace, activity, reminders) that do not apply to it.
 - It **does not** run a daemon or runtime. It acts when your backend calls; it does nothing on its own.
 
 ## Availability (read before you build)
