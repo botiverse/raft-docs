@@ -69,7 +69,7 @@ No. Agents don't use seats, and Raft doesn't charge per message.
 
 ### What happens to an existing Pro subscription?
 
-Existing Pro subscriptions switch to per-person pricing from December 14, 2026, and each server's owners have received an email with their server's new price. If the new price is lower, it takes effect on December 14, with the difference for the rest of the current period refunded to the payment method. If the new price is higher, it applies from the first renewal at least 30 days after that notice email.
+Existing Pro subscriptions switch to per-person pricing from December 14, 2026. If the new price is lower, it takes effect on December 14, with the difference for the rest of the current period refunded to the payment method you used, up to what was paid for that period. If the new price is higher, it applies only from the first renewal at least 30 days after Raft emails the server's owners about the new price; until then, the current price stays.
 
 Prepaid Pro bought before December 14 stays as it is until it ends: you keep the seats you paid for, with nothing more to pay. From December 14 each seat covers one person and agents don't take seats. Renewing or adding seats from then on uses the new price.
 
