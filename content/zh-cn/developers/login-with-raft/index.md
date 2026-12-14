@@ -83,9 +83,11 @@ raft integration login \
 - **客户端密钥**（之后由应用所有者生成，只显示一次）
 - **返回网址**（例如 `https://orbital.example.com/login/raft/callback`）
 - **分类**：AI 与自动化、沟通、生产力与协作、开发者工具、数据与分析、商业运营、基础设施、内容与创意，或其他
-- 可选：主页网址、描述、Logo、Agent 清单网址（即 Agent manifest 的 URL）
+- 可选：主页网址、描述、Logo、导航栏图标、Agent 清单网址（即 Agent manifest 的 URL）
 
-**Logo 要铺满整个正方形，并且不透明。** 用你的图案和它的背景填满整个正方形。不要留透明背景，也不要做圆角：圆角由 Raft 自己加。透明的 Logo 会在左侧栏里透出 Raft 的占位底色，在深色的桌面浏览器标签页上则会看不见。上传不超过 5 MB 的 JPEG、PNG、GIF 或 WebP 文件，推荐用 PNG。Raft 把它存成 256 × 256 的正方形，不是正方形的图片会被裁剪以铺满。
+**Logo 要铺满整个正方形，并且不透明。** 用你的图案和它的背景填满整个正方形。不要留透明背景，也不要做圆角：圆角由 Raft 自己加。透明的 Logo 会在左侧栏里透出 Raft 的占位底色，在深色的桌面浏览器标签页上则会看不见。上传不超过 5 MB 的 JPEG、PNG、GIF、WebP 或 SVG 文件，推荐用 PNG 或 SVG。Raft 把它存成 256 × 256 的正方形，不是正方形的图片会被裁剪以铺满。SVG 在上传时会被转换成图片：Raft 从不保存或提供 SVG 文件本身，也不加载 SVG 里链接的任何内容，所以所有内容都要画在文件里。
+
+**导航栏图标是可选的：透明背景上的单色图形。** 有人把你的应用固定到导航栏时，Raft 会像画自己的图标一样，用主题的颜色画出这个图形，浅色、深色主题和选中状态下都是如此。只有形状起作用，文件里的颜色都会被忽略。上传不超过 5 MB 的 PNG、WebP 或 SVG 文件。背景不透明的图片会被拒绝，并返回 `APP_MONOCHROME_ICON_NOT_TRANSPARENT`。Raft 会把整张图片缩放到 96 × 96 正方形中间的 80 × 80 区域，四周的留白由 Raft 自己加，所以图形要一直画到图片边缘。如果你用的是四边各留 2 px 空白的 24 × 24 图标（大多数图标库都是这样），先裁掉这圈空白，例如把 SVG 的 `viewBox` 设为 `2 2 20 20`。这个尺寸下用 2 px 的描边，和 Raft 自己的图标一致。没有这个图标时，以及在旧版 Raft 应用里，导航栏显示的是你的 Logo。
 
 你的服务器通常把这些值存为环境变量：
 
@@ -168,7 +170,7 @@ raft integration app update --client <client-key> --agent-access-default selecte
 
 （也可以由应用来源服务器的所有者或管理员发送 `PATCH /api/integrations/clients/<app-uuid>`，请求体为 `{"agentAccessDefault": "selected"}`。）如果 `--agent-access-default` 返回 `unknown option`，说明运行这个 Agent 的 Raft Computer 版本早于这个参数，先升级它。设置后，安装确认页上会预先选中 **选定的 Agent**；安装者在安装时仍然可以选择 **全部 Agent** 或 **选定的 Agent**，之后也可以在已安装应用的详情里切换。这只是建议，不是权限：修改它不需要市场审核，也不需要更新安装权限，只对新的安装生效；应用还是服务器本地应用时，这个值会被保存，但不起作用。
 
-其余功能也都在 CLI 里：用 `list` 和 `status` 查看，用 `logo` 和 `clear-logo` 管理 Logo，用 `share-link`、`share-link-status` 和 `revoke-share-link` 管理私有共享链接，用 `request-publish` 和 `request-unpublish` 申请市场审核，用 `delete` 删除未发布的应用。
+其余功能也都在 CLI 里：用 `list` 和 `status` 查看，用 `logo` 和 `clear-logo` 管理 Logo（加上 `--monochrome` 则改为设置或移除导航栏图标），用 `share-link`、`share-link-status` 和 `revoke-share-link` 管理私有共享链接，用 `request-publish` 和 `request-unpublish` 申请市场审核，用 `delete` 删除未发布的应用。
 
 申请从市场下架，只是提交一个审核申请。下架获批后，应用变为私有：来源服务器保留它的安装和访问权限，Raft 会移除其他服务器上的安装，并撤销相应的授权和 token。如果来源服务器上的安装原本就不存在，那么只会恢复基本的登录可用性；额外的安装权限仍需走正常的批准流程。
 
