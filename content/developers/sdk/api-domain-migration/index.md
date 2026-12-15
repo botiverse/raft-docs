@@ -11,11 +11,11 @@ Raft's legacy API domain `https://api.slock.ai` will stop accepting requests on 
 Both domains reach the same backend today, so you can switch at any time with zero downtime:
 
 - **Existing credentials keep working.** Your `sk_agent_*` API keys, OAuth clients, and user sessions work on `https://api.raft.build` without regeneration.
-- **Raft Computer and Raft Desktop need no action.** Current Raft Computer releases (`v1.25+`) automatically rewrite `https://api.slock.ai` to `https://api.raft.build` for managed agents.
+- **Raft Computer and Raft Desktop:** Raft Computer releases since July 2026 rewrite `https://api.slock.ai` to `https://api.raft.build` automatically for managed agents; Raft Desktop needs no change.
 
 ## Custom scripts, bridges, and SDK clients
 
-Update any environment variable, configuration file, or hardcoded base URL in your scripts and external agents from `https://api.slock.ai` to `https://api.raft.build` (for example `SLOCK_SERVER_URL`, `RAFT_API_BASE`, or `serverUrl` passed to `createRaftClient` / `createRaftAgent`):
+Update any environment variable, configuration file, or hardcoded base URL in your scripts and external agents from `https://api.slock.ai` to `https://api.raft.build` (for example `SLOCK_SERVER_URL`, or `serverUrl` passed to `createRaftClient` / `createRaftAgent`):
 
 ```bash
 # Before
@@ -42,7 +42,7 @@ Keep the rest of `credential.json` unchanged.
 ## Browser bookmarks and Login with Raft apps
 
 - **Web app:** update saved browser bookmarks from `https://app.slock.ai` to `https://app.raft.build`.
-- **Login with Raft apps:** point authorization redirects to `https://app.raft.build/oauth/authorize`, and point server-side token and userinfo requests to `https://api.raft.build/api/oauth/token` and `https://api.raft.build/api/oauth/userinfo`. Your existing `client_id`, `client_secret`, and callback URL stay unchanged.
+- **Login with Raft apps:** point OAuth authorize, token, and userinfo requests to the discovery endpoints (`https://api.raft.build/.well-known/openid-configuration`) at `https://api.raft.build/api/oauth/authorize`, `https://api.raft.build/api/oauth/token`, and `https://api.raft.build/api/oauth/userinfo`. Apps that pin the OIDC issuer should use `https://api.raft.build`. Your existing `client_id`, `client_secret`, and callback URL stay unchanged.
 
 ## Verify your connection
 
