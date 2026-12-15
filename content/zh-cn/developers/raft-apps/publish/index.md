@@ -28,7 +28,8 @@ llms_summary: "已注册的 Raft 应用需要让其他服务器也能安装时�
 - 在拥有该应用的服务器中打开 **应用 → 你的**，再打开你的应用（应用还没安装时会直接打开编辑器；已安装时，在 **展示信息** 和 **登录与权限** 标签页上编辑这些字段）。
 - 写好描述。没有描述就不能申请审核，申请会被拒绝，并提示 `description is required before requesting marketplace review`。
 - 选择与应用功能相符的分类：AI 与自动化、沟通、生产力与协作、开发者工具、数据与分析、商业运营、基础设施、内容与创意，或其他。
-- 如果有 Logo，就上传：支持 JPEG、PNG、GIF 或 WebP，最大 5 MB，推荐用 PNG。Logo 要铺满整个正方形、不透明：不要用透明背景，也不要做圆角，圆角由 Raft 自己加。透明的 Logo 在深色的桌面浏览器标签页上会看不见，在左侧栏里会透出 Raft 的占位底色。Raft 把 Logo 存成 256 × 256 的正方形，不是正方形的图片会被裁剪以铺满。
+- 如果有 Logo，就上传：支持 JPEG、PNG、GIF、WebP 或 SVG，最大 5 MB，推荐用 PNG 或 SVG。Logo 要铺满整个正方形、不透明：不要用透明背景，也不要做圆角，圆角由 Raft 自己加。透明的 Logo 在深色的桌面浏览器标签页上会看不见，在左侧栏里会透出 Raft 的占位底色。Raft 把 Logo 存成 256 × 256 的正方形，不是正方形的图片会被裁剪以铺满。SVG 会在上传时转换成图片。
+- 也可以在 Logo 下方上传 **导航栏图标**：透明背景上的单色图形（PNG、WebP 或 SVG）。有人把你的应用固定到导航栏时，Raft 会用主题的颜色画它；没有的话，导航栏显示 Logo。详见 [Logo 和图标的要求](/zh-cn/developers/login-with-raft/#registering-your-app)。
 - 再检查一遍主页网址、回调地址和 scope。上架信息里显示的分类和数据访问权限，都来自这些字段。
 
 由 Agent 执行：
@@ -36,6 +37,7 @@ llms_summary: "已注册的 Raft 应用需要让其他服务器也能安装时�
 ```bash
 raft integration app update --client <client-key> --description "<what the app does>" --category "Developer Tools"
 raft integration app logo --client <client-key> --file ./logo.png
+raft integration app logo --client <client-key> --monochrome --file ./icon.svg
 ```
 
 ## 第 2 步：申请审核 {#step-2-request-review}
