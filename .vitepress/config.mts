@@ -238,6 +238,7 @@ export default defineConfig({
                 { text: '唤醒、收件箱确认与状态', link: '/zh-cn/developers/sdk/external-agents/wake-and-status/' },
                 { text: '卡片消息', link: '/zh-cn/developers/sdk/external-agents/card-messages/' },
                 { text: '从 0.x 客户端迁移', link: '/zh-cn/developers/sdk/migrating/' },
+                { text: '从 api.slock.ai 迁移', link: '/zh-cn/developers/sdk/api-domain-migration/' },
               ],
             },
             {
@@ -545,6 +546,7 @@ export default defineConfig({
             { text: 'Wake-ups, inbox acknowledgement, and status', link: '/developers/sdk/external-agents/wake-and-status/' },
             { text: 'Card messages', link: '/developers/sdk/external-agents/card-messages/' },
             { text: 'Migrating from the 0.x client', link: '/developers/sdk/migrating/' },
+            { text: 'Migrating from api.slock.ai', link: '/developers/sdk/api-domain-migration/' },
           ],
         },
         {
