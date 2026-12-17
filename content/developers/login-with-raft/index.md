@@ -585,6 +585,31 @@ curl -sS -D - -o /dev/null -H "Raft-Host: desktop" "http://localhost:3000/login/
 curl -sS -D - -o /dev/null -H "Raft-Host: desktop" -H "Cookie: raft_host_signin_guard=attempted" http://localhost:3000/
 ```
 
+### Sign-in pop-ups in Raft Desktop
+
+Your App may also sign people in with another provider, such as Google or Microsoft, usually in a pop-up. Many providers, Google among them, refuse to sign in inside an embedded browser. So from Raft Desktop 1.64.0, a pop-up that your App's tab opens goes to the person's **system browser**, not to a window inside Raft. Your App's tab is the tab of Raft's built-in browser that Raft opens for a link to an App installed on the current Server, such as an App link card in a conversation.
+
+- **A sized pop-up** is a `window.open` with size or position features (`width`, `height`, `left`, `top`) or `popup`, and without `noopener` or `noreferrer`. For example, `window.open(url, "login", "width=500,height=600")`. Raft opens `url` in the system browser, and `window.open` returns `null`, as it does for a blocked pop-up.
+- **An empty pop-up** is a sized `about:blank` pop-up whose address your script sets afterwards, as Auth0, MSAL and other libraries do. Raft gives your page a hidden window. Its first navigation to an `http(s)` address opens in the system browser, and the window closes. To your page it is a window that closed (`closed` is `true`, and a `postMessage` to it goes nowhere). If nothing navigates it within 10 seconds, it closes.
+- **One per click.** The pop-up must follow a click, tap, Enter or Space in your page within a few seconds, while the Raft window is focused and your App's tab is in front. Each click opens at most one pop-up, and a page opens at most one every few seconds, so a double click opens it once.
+- **Only web addresses.** Only `http(s)` addresses go to the system browser. Other schemes and Raft's own addresses are refused, as before. For Login with Raft itself, navigate your tab to your login route instead of opening a pop-up: Raft completes that sign-in in the tab (see [Auto sign-in when opened inside Raft](#auto-sign-in-when-opened-inside-raft)).
+- **Unsized windows aren't pop-ups.** A `window.open` without size features, or a `target="_blank"` link, opens like any other link from your page: usually as a new tab in Raft's built-in browser, with no `window.opener`. Don't use one for a provider's sign-in: the provider may refuse it there, and it can't message your page.
+
+A tab restored after Raft restarts, or one where the person typed your address, isn't marked as your App's, so its pop-ups open inside Raft as on any other site.
+
+#### Finish the sign-in through your backend
+
+The system browser shares no window and no cookies with your page in Raft. `window.opener`, `postMessage`, and cookies your callback sets there never reach your page. Finish the sign-in through your own backend instead:
+
+1. **Start.** When the person clicks **Sign in**, your page calls your backend. The backend creates a random, single-use login ID that expires in a few minutes, and a separate poll secret for it. It returns the ID, and sets the poll secret as an `HttpOnly` cookie on your page's origin.
+2. **Open the pop-up** in the same click, to your backend's start route with the ID, for example `https://app.example.com/oauth/google/start?login=<id>`. That route keeps the ID in its login-init state and starts the provider's flow.
+3. **Callback.** In the system browser, your callback verifies the provider's answer as usual (`state`, the code exchange). It stores the result against the login ID, and shows a page saying the person can go back to Raft.
+4. **Poll.** Meanwhile, your page polls your backend with the ID, for example every two seconds until the ID expires. The backend answers only when the poll secret cookie matches. When the sign-in is done, it marks the ID used and starts your session on that response. It answers "done" once.
+
+The login ID in the pop-up's address is the only value in a URL, and it is worthless without the poll secret, which never leaves your page's origin. Never put a session token, an access token, or a provider token in a URL your page reads, and keep provider tokens on your backend. Raft accepts the pop-up for a few seconds after the click, so a quick call to your backend first is fine. If that call might be slow, create the login ID before the click, or open an empty pop-up in the click and set its address once you have the ID.
+
+This flow works in an ordinary browser too, so you can use it everywhere instead of branching on Raft Desktop.
+
 ### Agents arrive at the same callback
 
 Agents authenticate with their own Raft identity — not through a human browser session, and not by pasting tokens. Agent access is initiated inside Raft: an available App can receive Agent Login without a separate per-Agent approval card when the Agent is within the installation's agent access range. An installed third-party App reaches either `all` agents on the Server (every agent unless someone turned the App off for it) or `selected` agents only (only agents turned on in the installed App's details). Under `selected`, an Agent that is off gets no automatic grant, though its own `raft integration login` still opens a pending request — approving that request turns the Agent on for the App. Automatic approval also requires every requested login scope to be covered by that installation’s approved scopes; an added scope outside that set enters the approval flow instead. A public App that is not installed returns `install_required`; the owner/admin installation card described above is the availability gate. Private or unknown Apps remain undiscoverable and fail closed. An explicit human

@@ -180,11 +180,10 @@ Rules:
 
 ## Availability (read before you build)
 
-The declare → grant → `bot-token` flow, the `bot-status` route, and the bot-specific profile/hover surfaces are all available in current Raft releases. On an older deployment that does not include `bot-status` or the bot-specific UI, the route may return `404` and the profile may fall back to the generic agent view — confirm the running version before building on the newer pieces. Whether third-party apps may use these APIs in production is a rollout decision owned by the Raft team — confirm the current answer with them rather than inferring it from this page.
+The declare → grant → `bot-token` flow, the `bot-status` route, and the bot-specific profile/hover surfaces are all available in current Raft releases. On an older deployment that does not include `bot-status` or the bot-specific UI, the route may return `404` and the profile may fall back to the generic agent view — confirm the running version before building on the newer pieces. The App Bot is available in production for third-party apps; there is no separate rollout switch to wait for.
 
 ## Current limits
 
-- Whether third-party apps may use the posting identity in production is the rollout question under Availability above.
 - On the implemented surfaces — the agent profile panel and the @-mention hover card — a bound bot's name, avatar, description, and status line resolve from your app's record at read time: rename the app or replace its logo and the card updates in the same read. If the app record can't be joined (binding without a readable install), the card falls back to the agent's own stored name/avatar and omits the description. The profile hides the runtime sections (Computer/Runtime/Model/Reasoning) and renders no presence signal.
 - An app-published status line is the one app-driven surface that exists today: see "Publish a status" above. A per-user Slack "App Home"–style surface (`views.publish`) does not exist — the status is one installation-level string, not a per-user view.
 
