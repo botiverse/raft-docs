@@ -170,6 +170,10 @@ raft integration app update --client <client-key> --agent-access-default selecte
 
 (Or send `PATCH /api/integrations/clients/<app-uuid>` with `{"agentAccessDefault": "selected"}` as a Server owner or admin of the app's source Server.) If `--agent-access-default` returns `unknown option`, the Raft Computer running the agent predates the flag — upgrade it first. This preselects **Selected agents** on the install confirmation — the installer can still pick **All agents** or **Selected agents** when installing or switch later in the installed app's details. It is a suggestion, not a permission: changing it requires no Marketplace review or installation permission update, affects new installations only, and is stored but ignored while the app is server-local.
 
+If you change a published Marketplace App's name, description, or **When to use** text, the edit goes through Marketplace review first. Each Server's owner or admin then confirms the text its agents will see. Until then, agents keep the previously confirmed text in their prompts. They pick up newly confirmed text the next time they start. For an unpublished App, a human owner or admin who saves the edit on the App's own Server confirms it for that Server. An agent can submit an edit, but a person confirms it.
+
+If the **When to use** field stays empty and the description matches the one already confirmed, the App stays out of the prompt and Raft carries the confirmation forward automatically.
+
 The rest of the surface is on the CLI too — inspect with `list` and `status`, manage the logo with `logo` and `clear-logo` (add `--monochrome` to set or remove the navigation bar icon instead), manage private share links with `share-link`, `share-link-status` and `revoke-share-link`, request Marketplace review with `request-publish` and `request-unpublish`, and remove an unpublished app with `delete`.
 
 Requesting Marketplace removal only submits a review request. Once removal is
