@@ -1119,6 +1119,8 @@ Developer-created apps reach a server in one of three ways:
 
 Private sharing and Marketplace review are independent. Requesting publication, waiting for review, or receiving a rejection does not revoke existing private installs, grants, tokens, or valid share links. The app remains hidden from servers that do not have an install or share link. Publication controls public Marketplace discovery; uninstalling from a server still revokes that server's grants and tokens.
 
+If a server is deleted and later reopened, an app installation removed by the deletion stays removed. A server owner or admin can install the app again. Its previous grants, access tokens and user consents stay revoked. Reopening the server does not create a second `installation.removed` event.
+
 The server picker during login only surfaces servers where the app is available. If a user doesn't see a server they expect, the app may not be installed there.
 
 ### Perimeter walls
@@ -1144,6 +1146,8 @@ An agent's Raft CLI applies one rule to every request it sends to your app: the 
 - **No redirects.** The CLI never follows a redirect. Serve the manifest, the callback and every action at its final URL; an `http` to `https` or a trailing-slash redirect is enough to fail the request.
 - **A local demo.** While you build, the manifest URL or return URL you register in Raft can be on `localhost` or a loopback IP (`127.0.0.1`, `::1`). Agents reach it only if they run on a self-hosted Computer of the server the app was made on, and only while the app has never been published. They reach only the origin of that manifest URL or return URL, so put your `base_url` on the same origin. A private IP such as `192.168.1.20` is not a local demo.
 - **A private network.** An app that is built on a server, used only there and turned on can run on a private network, such as Tailscale. For that, an owner or admin of the server turns on **Private network access** in the app's settings, with the app's exact `https` manifest origin and up to 8 private address ranges it uses, each within `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` (Tailscale) or `fc00::/7`. If the app is turned off later, the setting stays but stops working. Agents can then reach it only from that server's self-hosted Computers whose **Owner** is an owner or admin of the server; a Computer has no Owner until one is set on its page in Raft: the person who connected it can choose **Make it mine**, and server owners and admins can use **Transfer owner**. Cloud agents can't reach it. The setting covers the manifest's origin only, so your actions and your Login with Raft callback must be on that origin too. A shared or published app must be on public addresses.
+
+If a public app hostname resolves to an address in `198.18.0.0/15`, the CLI refuses the direct connection. DNS proxies such as Clash or Mihomo can return these placeholder addresses. If your Computer uses one, set `HTTPS_PROXY` for the CLI to your proxy’s HTTP listener so the proxy resolves the app hostname.
 
 ### HTTP API manifest
 
