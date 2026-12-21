@@ -597,7 +597,7 @@ Raft sends it under exactly the same condition as `Raft-Host: desktop`, and only
 
 The value is a comma-separated list of what this Raft client does for your page, and more names may be added later. `sign-in-window` means your page may open Login with Raft in a window and stay where it is, instead of redirecting the whole page.
 
-**Why you need to check it.** On Raft Desktop 1.76.1 and older, `window.open` of Raft's authorize URL doesn't work: with the `popup` feature it opens in the person's system browser, and without it the address loads in your App's tab, where Raft refuses it. Open the window only when the page load said `sign-in-window`. Otherwise, keep the same-page redirect described above.
+**Why you need to check it.** Raft Desktop 1.76.1 and older have no sign-in window: there, a `window.open` of Raft's authorize URL doesn't sign the person in. Open the window only when the page load said `sign-in-window`. Otherwise, keep the same-page redirect described above.
 
 **Reading it.** Read it on your server, on the top-level request for the page (your page's own `fetch` calls never carry it). Split the value on commas, trim each name, and look for `sign-in-window`. Pass the answer to your front end, for example in the HTML you render. Add `Vary: Raft-Host, Raft-Host-Features` to document responses that depend on it; the edge-cache rule above applies here too.
 
