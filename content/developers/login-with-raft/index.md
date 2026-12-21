@@ -585,6 +585,60 @@ curl -sS -D - -o /dev/null -H "Raft-Host: desktop" "http://localhost:3000/login/
 curl -sS -D - -o /dev/null -H "Raft-Host: desktop" -H "Cookie: raft_host_signin_guard=attempted" http://localhost:3000/
 ```
 
+#### Signing in from a window: `Raft-Host-Features` {#sign-in-window}
+
+From the next Raft Desktop release after 1.76.1, a request that carries `Raft-Host: desktop` also carries:
+
+```http
+Raft-Host-Features: sign-in-window
+```
+
+Raft sends it under exactly the same condition as `Raft-Host: desktop`, and only together with it: the top-level page load of your App's tab, to an address on your App's origin, while Raft is ready to handle sign-in in that window. Raft removes a `Raft-Host-Features` header that a page sets anywhere else. Raft Desktop 1.76.1 and older don't send it.
+
+The value is a comma-separated list of what this Raft client does for your page, and more names may be added later. `sign-in-window` means your page may open Login with Raft in a window and stay where it is, instead of redirecting the whole page.
+
+**Why you need to check it.** On Raft Desktop 1.76.1 and older, `window.open` of Raft's authorize URL doesn't work: with the `popup` feature it opens in the person's system browser, and without it the address loads in your App's tab, where Raft refuses it. Open the window only when the page load said `sign-in-window`. Otherwise, keep the same-page redirect described above.
+
+**Reading it.** Read it on your server, on the top-level request for the page (your page's own `fetch` calls never carry it). Split the value on commas, trim each name, and look for `sign-in-window`. Pass the answer to your front end, for example in the HTML you render. Add `Vary: Raft-Host, Raft-Host-Features` to document responses that depend on it; the edge-cache rule above applies here too.
+
+```ts
+const features = (request.headers.get("Raft-Host-Features") ?? "")
+  .split(",")
+  .map((name) => name.trim());
+const signInWindow = features.includes("sign-in-window");
+```
+
+Like `Raft-Host`, it is a hint, not proof: use it only to choose how to start Login with Raft.
+
+**The sign-in window, step by step.**
+
+1. **Get the authorize URL before the click.** Your backend builds the Login with Raft authorize URL (with a fresh `state`, and PKCE if you use it) and keeps the login-init state, including that this login finishes in a window. Your page fetches the URL when the sign-in screen loads. The window must open in the click handler itself: if your page waits for a network call after the click, the click no longer counts.
+2. **Open the window in the click handler.**
+
+   ```js
+   signInButton.addEventListener("click", () => {
+     signInWindow = window.open(authorizeUrl, "raft-auth", "popup,width=480,height=640");
+   });
+   ```
+
+   Don't pass `noopener` or `noreferrer`: the window must keep your page as its `opener`. Raft keeps the window out of sight and handles the sign-in in the app, as it does for a same-page redirect: its consent sheet on first use, no dialog once the person has consented.
+3. **Your return URL page answers the opener.** Raft loads your registered return URL (`redirect_uri`) into the window, with `?code=...&state=...`, or with `?error=...` if the sign-in didn't complete; if the person cancels Raft's consent sheet, it is `error=access_denied`. That page itself must hand the result back, with no further server redirect: Raft closes the window on any other navigation. Your callback route knows to serve this page, instead of its normal handling, from the login-init state it finds for `state`.
+
+   ```html
+   <script>
+     const params = new URLSearchParams(location.search);
+     const error = params.get("error");
+     const result = error ? { error } : { code: params.get("code"), state: params.get("state") };
+     // targetOrigin is your App's origin, never "*".
+     window.opener?.postMessage(result, "https://app.example.com");
+     window.close();
+   </script>
+   ```
+
+4. **Your page finishes the sign-in.** Listen for `message` events, and accept one only when `event.origin` is your App's origin and `event.source` is the window you opened. Send `code` and `state` to your backend, which checks `state` against the login-init state, exchanges the code as your normal callback does, and starts your session. On `{ error }`, show your normal sign-in screen.
+
+**Where it works.** Only from your App's tab, in its main frame (not an iframe), while the page is on your App's origin, right after the person clicks, taps or presses Enter or Space in the page, with the Raft window focused and your App's tab in front, and only when the authorize request's `redirect_uri` is on your App's registered origin. A tab has one sign-in window at a time. A `window.open` of Raft's authorize URL that breaks these rules is refused, as before. In an ordinary browser, and on older Raft Desktop versions, keep the same-page redirect.
+
 ### Sign-in pop-ups in Raft Desktop
 
 Your App may also sign people in with another provider, such as Google or Microsoft, usually in a pop-up. Many providers, Google among them, refuse to sign in inside an embedded browser. So from Raft Desktop 1.64.0, a pop-up that your App's tab opens goes to the person's **system browser**, not to a window inside Raft. Your App's tab is the tab of Raft's built-in browser that Raft opens when someone plainly clicks a link to an App installed on the current Server in a conversation, such as an App link card.
@@ -592,7 +646,7 @@ Your App may also sign people in with another provider, such as Google or Micros
 - **A sized pop-up** is a `window.open` with size or position features (`width`, `height`, `left`, `top`) or `popup`, and without `noopener` or `noreferrer`. For example, `window.open(url, "login", "width=500,height=600")`. Raft opens `url` in the system browser, and `window.open` returns `null`, as it does for a blocked pop-up.
 - **An empty pop-up** is a sized `about:blank` pop-up whose address your script sets afterwards, as Auth0, MSAL and other libraries do. Raft gives your page a hidden window. If its first navigation is to an `http(s)` address, that address opens in the system browser; any other navigation is refused. Either way the window then closes, and if nothing navigates it within 10 seconds, it closes too. To your page it is a window that closed (`closed` becomes `true`, and a `postMessage` to it goes nowhere).
 - **One per click.** The pop-up must follow a click, tap, Enter or Space in your page within a few seconds, while the Raft window is focused and your App's tab is in front. Each click opens at most one pop-up, and a page opens at most one every few seconds, so a double click opens it once. A pop-up that breaks these rules is refused, with a notice on the tab; it doesn't open as a tab instead.
-- **Only web addresses.** Only `http(s)` addresses go to the system browser. Other schemes and Raft's own addresses are refused, as before. For Login with Raft itself, navigate your tab to your login route instead of opening a pop-up: Raft completes that sign-in in the tab (see [Auto sign-in when opened inside Raft](#auto-sign-in-when-opened-inside-raft)).
+- **Only web addresses.** Only `http(s)` addresses go to the system browser. Other schemes and Raft's own addresses are refused, as before. For Login with Raft itself, navigate your tab to your login route instead of opening a pop-up: Raft completes that sign-in in the tab (see [Auto sign-in when opened inside Raft](#auto-sign-in-when-opened-inside-raft)). A Raft Desktop that sends `Raft-Host-Features: sign-in-window` can also complete it in a window your page opens (see [Signing in from a window](#sign-in-window)).
 - **Other new windows aren't pop-ups.** A `window.open` without size features or with `noopener`, or a `target="_blank"` link, opens like any other link from your page: usually as a new tab in Raft's built-in browser, with no `window.opener`. Don't use one for a provider's sign-in: the provider may refuse it there, and it can't message your page.
 
 Other tabs showing your site aren't marked as your App's, so their pop-ups open inside Raft as on any other site. This includes a tab restored after Raft restarts, a tab where the person typed your address, and a link opened with a modifier key or a middle click.
