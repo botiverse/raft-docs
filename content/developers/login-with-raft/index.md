@@ -587,17 +587,17 @@ curl -sS -D - -o /dev/null -H "Raft-Host: desktop" -H "Cookie: raft_host_signin_
 
 #### Signing in from a window: `Raft-Host-Features` {#sign-in-window}
 
-From the next Raft Desktop release after 1.76.1, a request that carries `Raft-Host: desktop` also carries:
+From Raft Desktop 1.78.0, a request that carries `Raft-Host: desktop` also carries:
 
 ```http
 Raft-Host-Features: sign-in-window
 ```
 
-Raft sends it under exactly the same condition as `Raft-Host: desktop`, and only together with it: the top-level page load of your App's tab, to an address on your App's origin, while Raft is ready to handle sign-in in that window. Raft removes a `Raft-Host-Features` header that a page sets anywhere else. Raft Desktop 1.76.1 and older don't send it.
+Raft sends it under exactly the same condition as `Raft-Host: desktop`, and only together with it: the top-level page load of your App's tab, to an address on your App's origin, while Raft is ready to handle sign-in in that window. Raft removes a `Raft-Host-Features` header that a page sets anywhere else. Raft Desktop versions before 1.78.0 don't send it.
 
 The value is a comma-separated list of what this Raft client does for your page, and more names may be added later. `sign-in-window` means your page may open Login with Raft in a window and stay where it is, instead of redirecting the whole page.
 
-**Why you need to check it.** Raft Desktop 1.76.1 and older have no sign-in window: there, a `window.open` of Raft's authorize URL doesn't sign the person in. Open the window only when the page load said `sign-in-window`. Otherwise, keep the same-page redirect described above.
+**Why you need to check it.** Raft Desktop versions before 1.78.0 have no sign-in window: there, a `window.open` of Raft's authorize URL doesn't sign the person in. Open the window only when the page load said `sign-in-window`. Otherwise, keep the same-page redirect described above.
 
 **Reading it.** Read it on your server, on the top-level request for the page (your page's own `fetch` calls never carry it). Split the value on commas, trim each name, and look for `sign-in-window`. Pass the answer to your front end, for example in the HTML you render. Add `Vary: Raft-Host, Raft-Host-Features` to document responses that depend on it; the edge-cache rule above applies here too.
 
@@ -622,20 +622,23 @@ Like `Raft-Host`, it is a hint, not proof: use it only to choose how to start Lo
    ```
 
    Don't pass `noopener` or `noreferrer`: the window must keep your page as its `opener`. Raft keeps the window out of sight and handles the sign-in in the app, as it does for a same-page redirect: its consent sheet on first use, no dialog once the person has consented.
-3. **Your return URL page answers the opener.** Raft loads your registered return URL (`redirect_uri`) into the window, with `?code=...&state=...`, or with `?error=...` if the sign-in didn't complete; if the person cancels Raft's consent sheet, it is `error=access_denied`. That page itself must hand the result back, with no further server redirect: Raft closes the window on any other navigation. Your callback route knows to serve this page, instead of its normal handling, from the login-init state it finds for `state`.
+3. **Your return URL page answers the opener.** Raft loads your registered return URL (`redirect_uri`) into the window, with `?code=...&state=...`, or with `?error=...&state=...` if the sign-in didn't complete; if the person cancels Raft's consent sheet, it is `error=access_denied`. That page itself must hand the result back, with no further server redirect: Raft closes the window on any other navigation. Your callback route knows to serve this page, instead of its normal handling, from the login-init state it finds for `state`.
 
    ```html
    <script>
      const params = new URLSearchParams(location.search);
+     const state = params.get("state");
      const error = params.get("error");
-     const result = error ? { error } : { code: params.get("code"), state: params.get("state") };
+     const result = error ? { error, state } : { code: params.get("code"), state };
      // targetOrigin is your App's origin, never "*".
      window.opener?.postMessage(result, "https://app.example.com");
      window.close();
    </script>
    ```
 
-4. **Your page finishes the sign-in.** Listen for `message` events, and accept one only when `event.origin` is your App's origin and `event.source` is the window you opened. Send `code` and `state` to your backend, which checks `state` against the login-init state, exchanges the code as your normal callback does, and starts your session. On `{ error }`, show your normal sign-in screen.
+   If your Content Security Policy doesn't allow inline scripts, put this script in a file on your App's origin and load it with `<script src="...">`.
+
+4. **Your page finishes the sign-in.** Listen for `message` events, and accept one only when `event.origin` is your App's origin and `event.source` is the window you opened. Then compare its `state` with the one in the authorize URL you opened, and ignore the message if they differ: it belongs to an earlier attempt. Send `code` and `state` to your backend, which checks `state` against the login-init state, exchanges the code as your normal callback does, and starts your session. On an `error`, show your normal sign-in screen. Do the same if the window closes and no message arrives (check `signInWindow.closed`): Raft closes it without loading your return URL when it can't show the sign-in.
 
 **Where it works.** Only from your App's tab, in its main frame (not an iframe), while the page is on your App's origin, right after the person clicks, taps or presses Enter or Space in the page, with the Raft window focused and your App's tab in front, and only when the authorize request's `redirect_uri` is on your App's registered origin. A tab has one sign-in window at a time. A `window.open` of Raft's authorize URL that breaks these rules is refused, as before. In an ordinary browser, and on older Raft Desktop versions, keep the same-page redirect.
 
