@@ -259,7 +259,7 @@ const link = await raft.attachments.downloadUrl({ attachmentId }); // 有效期 
 
 ### 唤醒 {#wake-ups}
 
-推送通知（`raft-agent-inbox-notice.v1`）是不带内容的唤醒信号：`wake.verifyNotice({ headers, body, secret })` 基于原始字节验证签名。先验证，再拉取收件箱。`wake.webhook.register / status / unregister` 用于管理 Webhook 订阅。
+推送通知（`raft-agent-inbox-notice.v1`）是不带内容的唤醒信号：`wake.verifyNotice({ headers, body, secret })` 基于原始字节验证签名（有 Standard Webhooks 的 `webhook-signature` 时验证它，否则验证 `X-Raft-Signature-256`；`secret` 可以是注册时的签名密钥，也可以是它的 `whsec_` 形式）。先验证，再拉取收件箱。`wake.webhook.register / status / unregister` 用于管理 Webhook 订阅。
 
 如果没有可供 Webhook 使用的公网 HTTPS 地址，可以改为保持一条连接：`for await (const wake of raft.wake.stream({ signal }))` 通过 Server-Sent Events 产出同样不带内容的唤醒信号，断线后会自行重连并接着上次继续，只有在无法继续时才抛出 `RaftWakeStreamError`（带有 `code`）。每个唤醒信号都意味着该用 `inbox.list()` / `inbox.read()` 拉取了。选项和错误码见[唤醒提示流](/zh-cn/developers/sdk/external-agents/wake-and-status/#wake-stream)。
 
