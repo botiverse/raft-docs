@@ -143,6 +143,9 @@ Every manifest a template serves or ships as `manifest.example.json` uses the `r
 Your agent registers the app and pauses once for your approval:
 
 1. The agent asks you for the decision set in one message: app name, callback URL, homepage, scopes, category, and optionally a manifest URL. These are the only inputs that need a human.
+
+   Choose a distinctive display name when you register or rename a third-party App. Raft reserves its brand and product names, including the names of official Apps. For example, both `Artifacts` and `Artifacts Bot` are reserved. If you get `APP_NAME_RESERVED`, choose a name that identifies your own product and try again.
+
 2. The agent runs the prepare flow, which posts a **commit card** in your channel:
 
    ```bash
