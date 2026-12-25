@@ -89,7 +89,7 @@ Buttons go in the `card` of a version 2 or version 3 answer. A `Button` element 
 | Prop | Contract |
 | --- | --- |
 | `label` | 1–40 characters. |
-| `variant` | Optional: `default` or `ghost`. |
+| `variant` | Optional: `default` (bordered) or `ghost` (no border). Left out, it's `default`. |
 | `action` | What the button does; see below. |
 | `disabledReason` | Optional, 1–200 characters. The button shows disabled, with this reason. Raft signs no handle for it. |
 
@@ -102,7 +102,8 @@ Buttons go in the `card` of a version 2 or version 3 answer. A `Button` element 
 
 - An `execute` action has exactly one of `confirm: "prepare"` and `undoWindowMs`. One with neither, or with both, makes the whole answer invalid, and the reader sees the plain link.
 - `action_id` matches `^[a-z][a-z0-9_]{0,31}$` and is unique among the card's `execute` buttons. It names the action; don't put parameters in it. Your App works out what the button means from `action_id` and `card_revision` ([below](#revisions-and-stale-clicks)).
-- A card has at most 4 buttons.
+- A card has at most 4 buttons. A block card shows up to two of them in its button row, your first two in your order; the rest go in its More menu (⋯).
+- **Send a plain "Open in …" button as `ghost`.** On a block card the title already opens the link, so a `ghost` button to the same URL goes in the More menu. A `default` one, or one with no `variant`, says that opening the link is what the card asks for, such as "Add the key": the first of these shows in the row, if no other button there is `default` and there's room for it.
 - Use `confirm: "prepare"` for actions that are hard to undo, and `undoWindowMs` for quick ones where a short undo is enough.
 - Every card answer carries `card_revision` and `business_revision` (each 1–512 characters; an answer without them is invalid). They are how you refuse a stale click.
 
