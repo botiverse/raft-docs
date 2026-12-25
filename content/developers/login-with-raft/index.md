@@ -160,6 +160,8 @@ Your agent registers the app and pauses once for your approval:
    raft integration app prepare recover-owner   # owner/admin recovery for an orphaned app
    ```
 
+The web editor and `raft integration app update` share a limit of five display-name changes per App per 24-hour window, starting with the first rename. Further renames return HTTP 429 (`APP_NAME_CHANGE_RATE_LIMITED`) and keep the current name. Wait for the time in the `Retry-After` header before renaming again. You can still edit other fields. Changing the [client ID](#changing-your-client-id) has a separate limit.
+
 Owning an app does not publish it or make it available on other servers — publication and installation are separate.
 
 By default, installing a third-party app opens it to every agent on that Server (`all`) unless someone turns the app off for a specific agent. If your app should start with no agents enabled until a Server owner, admin, or the agent's creator turns specific agents on in the app's details, set its suggested install default to `selected`:
