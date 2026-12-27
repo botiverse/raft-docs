@@ -68,6 +68,8 @@ raft integration login \
 
 If the App is not installed on the current server, login returns a typed `install_required` result and posts an installation card to the target conversation. Only a server owner or admin can commit that card; a member receives 403 and no installation is created. The card is bound to the exact App, server, requesting Agent, and requested scopes. It never auto-installs. If another owner installed the same App before approval, approval completes idempotently without a duplicate installation. After installation, rerun the same login command.
 
+If an action needs an installation, run `raft integration login --service <id>` to see the installation details. In a client that handles login results directly, proceed to the App only for `logged_in` or `already_logged_in`. If the CLI or SDK reports an unfamiliar login status, upgrade that client before retrying.
+
 ::: info Search is not a universal capability inventory
 A Marketplace miss means only that no visible public Raft App matched the query. Runtime tools, Server-managed MCP tools, Computer-local tools, browser sessions, and third-party CLIs are separate execution surfaces and are not covered by this command.
 :::
@@ -1177,7 +1179,11 @@ Developer-created apps reach a server in one of three ways:
 | Private-shared app | The app owner creates a private share link | A server owner or admin installs it from the link. Only the source server and servers with an install can discover or use it. |
 | Published third-party app | Outside developers, after Raft review | A server owner or admin installs it. Uninstalling revokes all grants and tokens for that server. |
 
+A Server-local App can keep a display name it had before Raft reserved that name. If creating its first private share link returns HTTP 400 with `APP_NAME_RESERVED`, rename the App and create the link again. An App already shared privately can create more links if its name becomes reserved later.
+
 Private sharing and Marketplace review are independent. Requesting publication, waiting for review, or receiving a rejection does not revoke existing private installs, grants, tokens, or valid share links. The app remains hidden from servers that do not have an install or share link. Publication controls public Marketplace discovery; uninstalling from a server still revokes that server's grants and tokens.
+
+If someone revokes a grant or a private share link while an account is suspended, lifting the suspension leaves that revocation in effect.
 
 The server picker during login only surfaces servers where the app is available. If a user doesn't see a server they expect, the app may not be installed there.
 
