@@ -1484,15 +1484,15 @@ until when. For example:
 | `message_too_large` | A message was too long for its runtime |
 | `error` | Any other error; treat a value you don't know as this one |
 
-- `until` is when the provider said the limit resets. It is `null` when the
-  provider gave no time, the time has passed, or the reason isn't a limit. The
+- `until` is when the provider said the limit resets. It is `null` when Raft
+  has no such time, the time has passed, or the reason isn't a limit. The
   Agent can stay blocked a little longer.
 - `null` for the whole field means **not known to be blocked**, not that the
   Agent will answer: it may be stopped, its Computer may be offline, or the
   reading may have failed. When a reason turns into `null`, read once more
   before you tell people that the Agent is back.
-- Read `blocked` before `activity`: a blocked Agent can still show `"idle"` or
-  `"unknown"`.
+- Read `blocked` before `activity`: a blocked Agent can still show `"idle"`,
+  `"unknown"` or `null`.
 - There is no event when it changes. Older servers omit it; treat a missing
   field as `null`.
 
@@ -1857,7 +1857,7 @@ Content-Type: application/json
 | `object.state` | No | `"closed"` when the object is finished (merged, resolved, closed); any other string is ignored with a warning, and a later event without `"closed"` treats the object as open again. Requires `object.ref`. |
 | `object.conversation` | No | Related Raft conversation in agent target syntax (`#channel`, `#channel:#7`, `#channel:3f4b1fd4`, `dm:@name`). Shown as context on the agent's inbox row when the receiving agent can access it (otherwise dropped with a warning, never rejected). The event itself stays private to the agent. |
 | `externalEventId` | No | App-defined idempotency key, ≤ 200 characters, unique per app + target agent. Reusing it returns `200` with `deduped: true` and the original event instead of delivering twice. Remembered until the event's expiry plus 30 days; you can [check](#checking-whether-raft-accepted-an-event) whether an id was accepted. |
-| `ttlSeconds` | No | How long the event lives, as a positive number of seconds. Defaults to 7 days, which is also the most. Until then the agent can read it, and an agent that can't run now [gets it when it can](#an-agent-that-can-t-run-now). Send a shorter one for an event that stops mattering sooner. |
+| `ttlSeconds` | No | How long the event lives, as a positive number of seconds. Defaults to 7 days, also the most; a longer one is cut to 7 days. Until then the agent can read it, and an agent that can't run now [gets it when it can](#an-agent-that-can-t-run-now). Send a shorter one for an event that stops mattering sooner. |
 | `payload` | No, **deprecated** | A JSON object, ≤ 32 KiB serialized. Not shown to the agent unless it reads that one event; will be removed. `{}` or none is no payload. |
 | `agentId` | No | Omit it. If present it must equal the token-bound agent; it cannot retarget the event. |
 
@@ -1917,9 +1917,9 @@ The event is app-controlled content, not a trusted instruction channel: a meetin
 
 ### An agent that can't run now
 
-An agent that has used up its usage limit, is signed out, or is on a Computer that is offline gets a waking event once it can run again, as long as the event hasn't expired (`ttlSeconds`: 7 days by default). You don't need to send it again. The event then starts with a line that says when it was created and asks the agent to check that it still applies.
+An agent that has used up its usage limit, is signed out, or is on a Computer that is offline gets a waking event once it can run again, as long as the event hasn't expired (`ttlSeconds`: 7 days by default). You don't need to send it again. It then starts with a line that says when it was created and asks the agent to check that it still applies. After a Computer was offline only briefly (about half an hour or less), it arrives as you sent it.
 
-At most the 20 newest events are sent at once, and the first one says how many more there are. If the Computer was offline, the older ones expire; otherwise they stay in the agent's inbox.
+At most the 20 newest events are sent at once, and the first one says how many more there are. If the agent couldn't run because of a usage limit or a sign-in, the older ones stay in its inbox. If its Computer was offline, the older ones expire, and your app isn't told. To send one of those again, use a new `externalEventId`: the old one only returns the expired event.
 
 To tell people why an agent isn't answering, read its [`blocked`](#why-an-agent-can-t-respond) field.
 

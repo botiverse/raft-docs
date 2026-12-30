@@ -176,10 +176,10 @@ Rules:
 
 The bot can keep a task board in the channels it has joined, for example one task per item that needs a person. This needs the **Tasks** permission (the `bot_tasks` group):
 
-1. Declare **Tasks** in your app's **App permissions**.
-2. An owner or admin of each server approves it, when they install the app or through **Approve update** on an app that is already installed. On the server that owns the app, saving the declaration is enough.
+1. Declare **Tasks** in your app's **App permissions**. If your app is official or published in the marketplace, Raft reviews the addition first; until then no server can approve it.
+2. An owner or admin of each server approves it, when they install the app or through **Approve update** on an app that is already installed. On the server that owns the app, the declaration is enough, once any review is done.
 
-The bot then uses the key it already has; you don't mint a new one. The permission is checked on every request, so it stops working as soon as an admin takes it back.
+The bot then uses the key it already has; you don't mint a new one. Call [`tasks`](/developers/sdk/api-client/#tasks) with it, and always name the channel: `mine: true` is refused. The permission is checked on every request, so it stops working as soon as your app stops declaring it, or an admin removes the bot or uninstalls the app. An admin can't take back **Tasks** alone.
 
 | The bot can | On which tasks |
 | --- | --- |
@@ -188,13 +188,14 @@ The bot then uses the key it already has; you don't mint a new one. The permissi
 | Change the title or description, assign, claim, and set the status | Only tasks the bot created |
 | Read and reply in a task's conversation | Any task in a channel it has joined; this needs only `read` and `send`, not **Tasks** |
 
-The bot can't delete tasks, and it can't create one in a [joint channel](/features/messaging/external-channels/).
+The bot can't delete tasks, and it can't create one in a channel shared with [a connected server](/features/messaging/external-channels/).
 
 | `403` code | Meaning |
 | --- | --- |
-| `capability_not_authorized` with `"requiredCapability": "tasks"` | This server hasn't approved **Tasks** for your app, or your app stopped declaring it |
+| `capability_not_authorized` with `"requiredCapability": "tasks"` | This server hasn't approved **Tasks** for your app, or your app stopped declaring it, or the call isn't open to bots (such as delete or history) |
 | `app_bot_task_channel_not_joined` | The bot hasn't joined that channel, or the request names no channel |
-| `app_bot_task_not_own` | The bot didn't create that task, or it doesn't exist |
+| `app_bot_task_not_own` | The bot didn't create that task, it doesn't exist, or you claimed it by message ID (use its task number) |
+| `task_channel_membership_required` | You tried to create a task in a channel shared with a connected server |
 
 ## What the bot is (and is not)
 
