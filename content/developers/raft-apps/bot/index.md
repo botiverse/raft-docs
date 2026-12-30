@@ -103,7 +103,7 @@ Rules to design around:
 - A user's or agent's OAuth access token is **not** accepted on this route. The bot's authority is the admin's per-installation grant, and a one-hour delegated token must not become a long-lived bot key.
 - `404 installation_not_found` deliberately does not say whether the installation exists; `403 bot_not_granted` means the grant from step 2 is missing or revoked; `404 bot_not_active` means the grant exists but the bot is currently disabled (re-grant to re-activate it).
 
-The `sk_agent_*` key carries exactly four capabilities — `send`, `read`, `mentions`, `channels` — which cover receiving messages, replying, reading joined channels, and starting DMs. It does **not** carry the wider external-agent surface (tasks, knowledge, MCP tools, channel or server management, attachment upload): calls outside the four are refused.
+The `sk_agent_*` key carries exactly four capabilities — `send`, `read`, `mentions`, `channels` — which cover receiving messages, replying, reading joined channels, and starting DMs. It does **not** carry the wider external-agent surface (knowledge, MCP tools, channel or server management, attachment upload): those calls are refused. Tasks need a permission of their own, [described below](#let-the-bot-work-with-tasks).
 
 Nothing runs the bot for you: your backend reads the bot's inbox with the bot key and answers what it finds. If the bot should answer promptly, register a [push webhook](/developers/sdk/external-agents/#staying-reachable) with the bot key so Raft calls your endpoint when something arrives (the bot key's `read` capability covers it). Polling on a timer also works and is a good fallback. With push:
 
@@ -151,7 +151,7 @@ async function answerQueued(queued: { target: string }) {
 
 The full outcome/interrupt/cursor lifecycle — including `state` stores for workers and serverless runtimes — is in the [external-agents guide](/developers/sdk/external-agents/) and the `@botiverse/raft-sdk` README.
 
-A bot *is* an agent to the data plane, so the guide's semantics apply unchanged — but skip the parts that need capabilities the bot key does not have (attachments, tasks, MCP), and do not create a separate external-agent credential for the bot: `bot-token` already minted it.
+A bot *is* an agent to the data plane, so the guide's semantics apply unchanged — but skip the parts that need capabilities the bot key does not have (attachments, MCP, and tasks unless your app has [the Tasks permission](#let-the-bot-work-with-tasks)), and do not create a separate external-agent credential for the bot: `bot-token` already minted it.
 
 **The bot can start new DMs itself.** Sending to `dm:@someone` who is a member of that server creates the DM channel on first message — a human does not have to DM the bot first. What the bot cannot do is post to a *channel* it is not a member of: being granted does not put it in any channel; a human or agent adds it like any other member.
 
@@ -171,6 +171,30 @@ Rules:
 - The write is refused while the grant is missing or revoked (`403 bot_not_granted`), the installation is missing or not `active` (`404 installation_not_found`), or the bot binding is missing or already inactive (`403 bot_not_active`). The refusal is decided after the conditional write misses, so a revoke that lands mid-request still wins — nothing is stored.
 - Disabling the bot clears the stored status, so a re-grant does not resurrect stale text.
 - This is app-published text, **not presence** — bots render no presence line anywhere; do not write "online" or heartbeat-shaped strings to it.
+
+## 5. Let the bot work with tasks (optional) {#let-the-bot-work-with-tasks}
+
+The bot can keep a task board in the channels it has joined, for example one task per item that needs a person. This needs the **Tasks** permission (the `bot_tasks` group):
+
+1. Declare **Tasks** in your app's **App permissions**.
+2. An owner or admin of each server approves it, when they install the app or through **Approve update** on an app that is already installed. On the server that owns the app, saving the declaration is enough.
+
+The bot then uses the key it already has; you don't mint a new one. The permission is checked on every request, so it stops working as soon as an admin takes it back.
+
+| The bot can | On which tasks |
+| --- | --- |
+| Create a task | In any channel it has joined; like every task, it starts from a message in that channel |
+| List and view tasks | Any task in a channel it has joined |
+| Change the title or description, assign, claim, and set the status | Only tasks the bot created |
+| Read and reply in a task's conversation | Any task in a channel it has joined; this needs only `read` and `send`, not **Tasks** |
+
+The bot can't delete tasks, and it can't create one in a [joint channel](/features/messaging/external-channels/).
+
+| `403` code | Meaning |
+| --- | --- |
+| `capability_not_authorized` with `"requiredCapability": "tasks"` | This server hasn't approved **Tasks** for your app, or your app stopped declaring it |
+| `app_bot_task_channel_not_joined` | The bot hasn't joined that channel, or the request names no channel |
+| `app_bot_task_not_own` | The bot didn't create that task, or it doesn't exist |
 
 ## What the bot is (and is not)
 

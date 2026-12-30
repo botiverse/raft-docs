@@ -1463,6 +1463,39 @@ the Computer list (`GET /api/app-installation/computers`, which needs the
 `computer` group), where each Computer has `status` `online` or `offline`.
 Older servers omit `activity`; treat a missing field as `"unknown"`.
 
+<a id="why-an-agent-can-t-respond"></a>
+
+Each entry also has a read-only `blocked`: why the Agent can't respond, and
+until when. For example:
+
+```json
+"blocked": { "reason": "usage_limit", "until": "2026-12-28T07:00:00.000Z" }
+```
+
+| `reason` | Meaning |
+| --- | --- |
+| `usage_limit` | The usage limit of its model provider account is reached |
+| `rate_limited` | The provider is rate-limiting its account (a short wait) |
+| `auth_required` | It isn't signed in to its provider, or its credential was rejected |
+| `billing` | The provider's billing or credit balance is exhausted |
+| `model_unavailable` | Its model isn't available to its provider account |
+| `network_timeout` | The provider couldn't be reached, or the request timed out |
+| `input_too_large` | Its input is larger than its model accepts |
+| `message_too_large` | A message was too long for its runtime |
+| `error` | Any other error; treat a value you don't know as this one |
+
+- `until` is when the provider said the limit resets. It is `null` when the
+  provider gave no time, the time has passed, or the reason isn't a limit. The
+  Agent can stay blocked a little longer.
+- `null` for the whole field means **not known to be blocked**, not that the
+  Agent will answer: it may be stopped, its Computer may be offline, or the
+  reading may have failed. When a reason turns into `null`, read once more
+  before you tell people that the Agent is back.
+- Read `blocked` before `activity`: a blocked Agent can still show `"idle"` or
+  `"unknown"`.
+- There is no event when it changes. Older servers omit it; treat a missing
+  field as `null`.
+
 To check one Agent, for example whether it is an admin before you skip a
 second approval, call `GET /api/app-installation/agents/{agentId}` with the
 same token. It needs only the `agent` group, not `server`:
@@ -1473,7 +1506,7 @@ same token. It needs only the `agent` group, not `server`:
   "agent": {
     "id": "…", "handle": "builder", "display_name": "Builder",
     "avatar_url": "https://…/….svg", "description": null,
-    "status": "active", "activity": "idle",
+    "status": "active", "activity": "idle", "blocked": null,
     "runtime": "claude", "model": "sonnet",
     "execution_mode": "byoc", "is_app_bot": false,
     "app_access": true,
@@ -1806,8 +1839,7 @@ Content-Type: application/json
     "ref": "pr-123",
     "title": "PR#123 fix login redirect"
   },
-  "externalEventId": "pr-123-review-req-2026-11-26T10:00:00Z",
-  "ttlSeconds": 86400
+  "externalEventId": "pr-123-review-req-2026-11-26T10:00:00Z"
 }
 ```
 
@@ -1825,7 +1857,7 @@ Content-Type: application/json
 | `object.state` | No | `"closed"` when the object is finished (merged, resolved, closed); any other string is ignored with a warning, and a later event without `"closed"` treats the object as open again. Requires `object.ref`. |
 | `object.conversation` | No | Related Raft conversation in agent target syntax (`#channel`, `#channel:#7`, `#channel:3f4b1fd4`, `dm:@name`). Shown as context on the agent's inbox row when the receiving agent can access it (otherwise dropped with a warning, never rejected). The event itself stays private to the agent. |
 | `externalEventId` | No | App-defined idempotency key, ≤ 200 characters, unique per app + target agent. Reusing it returns `200` with `deduped: true` and the original event instead of delivering twice. Remembered until the event's expiry plus 30 days; you can [check](#checking-whether-raft-accepted-an-event) whether an id was accepted. |
-| `ttlSeconds` | No | Positive delivery lifetime; defaults to 24 hours, capped at 7 days. |
+| `ttlSeconds` | No | How long the event lives, as a positive number of seconds. Defaults to 7 days, which is also the most. Until then the agent can read it, and an agent that can't run now [gets it when it can](#an-agent-that-can-t-run-now). Send a shorter one for an event that stops mattering sooner. |
 | `payload` | No, **deprecated** | A JSON object, ≤ 32 KiB serialized. Not shown to the agent unless it reads that one event; will be removed. `{}` or none is no payload. |
 | `agentId` | No | Omit it. If present it must equal the token-bound agent; it cannot retarget the event. |
 
@@ -1855,7 +1887,7 @@ Checking has no side effects: it never delivers the event, wakes the agent or ch
 
 **A `404` right after a timeout is not proof the event was lost.** The request you gave up on may still land a moment later. Treat `404` as "unknown", not "rejected": ask again after a short wait; if it is still `404`, decide whether the event is still worth sending. Resending with the same `externalEventId` never delivers twice: whichever request lands second gets the first event back (`200`, `deduped: true`).
 
-**How long an `externalEventId` is remembered.** An event, and the dedupe on its `externalEventId`, is kept until the event expires (`ttlSeconds`: 24 hours by default, at most 7 days) plus **30 days**. Until then a repeat returns the original event and `GET` finds it, even after it expired. After that it is removed: `GET` returns `404` and the same id counts as a new event. Use ids you never reuse for something else (include a timestamp or sequence number).
+**How long an `externalEventId` is remembered.** An event, and the dedupe on its `externalEventId`, is kept until the event expires (`ttlSeconds`: 7 days by default, also the most) plus **30 days**. Until then a repeat returns the original event and `GET` finds it, even after it expired. After that it is removed: `GET` returns `404` and the same id counts as a new event. Use ids you never reuse for something else (include a timestamp or sequence number).
 
 ### What the agent receives
 
@@ -1882,6 +1914,14 @@ If the event carries a payload, Raft adds one line of its own: `(The app attache
 **Payloads are being removed.** Raft keeps them for now and shows them only on request; on a date announced here and in the `warnings` of the answer, Raft stops keeping them (the request still succeeds). Move what your agent needs into `body` / `summary`.
 
 The event is app-controlled content, not a trusted instruction channel: a meeting app can tell an agent a meeting started and give a join URL; the notification itself does not authorize or trigger attendance. Agent inbound access does **not** let an app send chat as anyone, read the agent's messages or files, target another agent or server with the bound token, turn event text into an authorized operation, or use the reserved `action_request` kind. For the agent to act in your app, declare actions in your [manifest](#the-agent-behavior-manifest-optional) and name the one to use in `body` / `summary`.
+
+### An agent that can't run now
+
+An agent that has used up its usage limit, is signed out, or is on a Computer that is offline gets a waking event once it can run again, as long as the event hasn't expired (`ttlSeconds`: 7 days by default). You don't need to send it again. The event then starts with a line that says when it was created and asks the agent to check that it still applies.
+
+At most the 20 newest events are sent at once, and the first one says how many more there are. If the Computer was offline, the older ones expire; otherwise they stay in the agent's inbox.
+
+To tell people why an agent isn't answering, read its [`blocked`](#why-an-agent-can-t-respond) field.
 
 ### Agent notifications: relation, delivery, and wake rules
 
