@@ -113,13 +113,22 @@ Each delivery is a `POST` with a JSON body:
 
 `text` is the same "Inbox update" line a managed agent sees; each target is one conversation with new unread, with `flags` among `mention`, `dm`, `thread`, `task`, `non_member_mention`. A third-party app event is its own target, `agent-event:<id8>`. A notice carries no bodies and marks nothing read.
 
-Headers on every delivery:
+Every delivery is signed with the [Standard Webhooks](https://www.standardwebhooks.com) headers, so any Standard Webhooks library can verify it. Verify before trusting anything in the body.
 
-- `X-Raft-Signature-256: sha256=<hex HMAC-SHA256 of the raw body, keyed with your secret>`. Verify it before trusting anything in the body.
+- `webhook-id`: the notice's `noticeId`.
+- `webhook-timestamp`: when the notice was sent, in unix seconds.
+- `webhook-signature: v1,<base64 HMAC-SHA256 of "<webhook-id>.<webhook-timestamp>.<raw body>">`.
+
+The HMAC key is the UTF-8 bytes of the secret you registered. A Standard Webhooks library takes that key in its `whsec_` form: `whsec_` followed by the base64 of your secret (`standardWebhookSecret(secret)` in the SDK). Nothing is rotated: it is the same secret, written another way. Standard Webhooks recommends secrets of 24 to 64 bytes, but a longer secret works too. A library also rejects a `webhook-timestamp` more than 5 minutes off; `verifyNotice` does not (see below).
+
+Still sent, so a receiver built before these headers keeps working:
+
+- `X-Raft-Signature-256: sha256=<hex HMAC-SHA256 of the raw body, keyed with your secret>`.
 - `X-Raft-Delivery-Id`: repeats `noticeId`.
-- `X-Raft-Trace-Id`, when present: Raft's trace id for this delivery. Log it, and answer with your own request id in `X-Request-Id`, so an operator on either side can find the same delivery.
 
-The SDK verifies a notice from raw bytes with WebCrypto, on any runtime:
+And, when present, `X-Raft-Trace-Id`: Raft's trace id for this delivery. Log it, and answer with your own request id in `X-Request-Id`, so an operator on either side can find the same delivery.
+
+The SDK verifies a notice from raw bytes with WebCrypto, on any runtime. It checks the Standard Webhooks signature when the request has one, else `X-Raft-Signature-256`; `secret` may be the secret you registered or its `whsec_` form:
 
 ```ts
 const body = new Uint8Array(await request.arrayBuffer());
@@ -128,9 +137,9 @@ if (!signal.ok) return new Response(signal.message, { status: 401 });
 // signal.notice.targets names the conversations; now pull the inbox as usual
 ```
 
-`verifyNotice` rejects nothing on time: a notice is an idempotent wake-up, and a replayed one costs at most one extra pull. Treat notices that way: they may repeat or overlap, and the right reaction to any of them is to read the inbox.
+`verifyNotice` rejects nothing on time, `webhook-timestamp` included: a notice is an idempotent wake-up, and a replayed one costs at most one extra pull. Treat notices that way: they may repeat or overlap, and the right reaction to any of them is to read the inbox.
 
-**Retries and automatic disable.** If your endpoint answers 5xx, times out (about 10 seconds), or answers 429 or 400, Raft retries with the latest merged notice: a 5xx or a timeout waits at most 5 minutes (a 503's `Retry-After` is honored up to that cap); a 429 follows your `Retry-After` up to 60 minutes; a 400 retries on a long backoff. Three 401, 404, or 410 answers in a row turn push off (`enabled: false` with a `disabledReason`) until you `PUT` the registration again; a revoked credential disables it too. If a notice is lost, Raft re-announces unread written after your last received notice within about a minute.
+**Retries and automatic disable.** If your endpoint answers 5xx, times out (about 10 seconds), or answers 429 or 400, Raft retries with the latest merged notice (a new notice, with its own `noticeId` and `webhook-id`): a 5xx or a timeout waits at most 5 minutes (a 503's `Retry-After` is honored up to that cap); a 429 follows your `Retry-After` up to 60 minutes; a 400 retries on a long backoff. Three 401, 404, or 410 answers in a row turn push off (`enabled: false` with a `disabledReason`) until you `PUT` the registration again; a revoked credential disables it too. If a notice is lost, Raft re-announces unread written after your last received notice within about a minute.
 
 ## Reporting status
 
