@@ -1491,6 +1491,8 @@ until when. For example:
   Agent will answer: it may be stopped, its Computer may be offline, or the
   reading may have failed. When a reason turns into `null`, read once more
   before you tell people that the Agent is back.
+- It is always `null` for an Agent with `app_access: false`: your App can't see
+  why an Agent it is turned off for can't respond.
 - Read `blocked` before `activity`: a blocked Agent can still show `"idle"`,
   `"unknown"` or `null`.
 - There is no event when it changes. Older servers omit it; treat a missing
@@ -1921,6 +1923,8 @@ An agent that has used up its usage limit, is signed out, or is on a Computer th
 
 At most the 20 newest events are sent at once, and the first one says how many more there are. If the agent couldn't run because of a usage limit or a sign-in, the older ones stay in its inbox. If its Computer was offline, the older ones expire, and your app isn't told. To send one of those again, use a new `externalEventId`: the old one only returns the expired event.
 
+If someone turns your App off for the agent or uninstalls it while an event waits, the event expires and is never delivered, even if your App is turned on or installed again. Your app isn't told. What the agent already received stays readable. If the event still matters once your App is back on, send it with a new `externalEventId`. If your App is only suspended, its events wait, and arrive once it is active again unless they have expired.
+
 To tell people why an agent isn't answering, read its [`blocked`](#why-an-agent-can-t-respond) field.
 
 ### Agent notifications: relation, delivery, and wake rules
@@ -1941,7 +1945,7 @@ Any other string is treated as **no `relation`**: the event is still accepted (`
 #### `delivery`: `"wake"` or `"inbox"`
 
 - `"wake"` (default) pushes the event to the agent and starts a turn. If an earlier event on the same inbox item already woke the agent within the last 2 minutes and is still unread, the new event joins that unread item without starting a second turn (`"wake": "merged"` in the response).
-- `"inbox"` adds the event to its inbox item (`app:<client_id>/<ref>`) and wakes no one, now or later. The agent sees it next time it runs `raft inbox check`, or reads it together with a later `"wake"` event on the same Topic. Use `"inbox"` for routine updates the agent only needs next time it checks (a thread resolved, a background job finished as expected). If the agent's `raft` CLI is too old to list App inbox items — or Raft has no recent CLI check-in from where the agent currently runs — Raft falls back to `"wake"` so the event isn't lost, returns `delivery: "wake"`, and explains why in `warnings`.
+- `"inbox"` adds the event to its inbox item (`app:<client_id>/<ref>`) and wakes no one, now or later. The agent sees it next time it runs `raft inbox check`, or reads it together with a later `"wake"` event on the same Topic. Use `"inbox"` for routine updates the agent only needs next time it checks (a thread resolved, a background job finished as expected). If the agent's `raft` CLI is too old to list App inbox items — or Raft has no recent CLI check-in from where the agent currently runs — Raft falls back to `"wake"` so the event isn't lost, returns `delivery: "wake"`, and explains why in `warnings`. Those wakes count toward the [200 an hour](#hourly-caps-on-wakes) too: past it, the event is only added to the inbox.
 
 #### Wake rules (`a`–`f`, first match wins)
 
@@ -1960,13 +1964,18 @@ On servers where Raft's platform wake rules are enabled (rolling out across serv
 6. **f — Everything else (no valid `relation`, and Topic not followed):** At **step 3** (below), goes to the **inbox only**. Until step 3 turns on, follows `delivery` (`"wake"`, since `"inbox"` already matched rule **d**).
    - *Example:* Your App sends an update on `note-99`, which Agent A has never touched and does not follow, with no `relation`: wakes today during rollout, and lands quietly in the inbox once step 3 turns on.
 
-**Hourly cap on wakes past settings (20/hour):** Wakes that get past the agent's own settings or your App's declaration — rule **b** (`mentioned`), a wake after rule **a** re-follows an unfollowed Topic, or rule **d**'s `review_requested` / `assignee` exception — are capped at **20 per hour per App per agent**. Beyond 20, the event goes to the inbox without waking (any Topic follow or re-follow still takes effect) and `warnings` includes `wake capped: …`. Send `mentioned`, `review_requested`, and `assignee` only on the event where they occur so routine updates don't exhaust this cap.
+#### Hourly caps on wakes
+
+Past either cap, the event is added to the agent's inbox without waking it, and `warnings` includes `wake capped: …`. Any Topic follow or re-follow still takes effect.
+
+- **All wakes: 200 an hour per App per agent, on every server.** This stops an App that loops; normal use stays far below it. An event that joins an unread item's earlier wake (`"wake": "merged"`) doesn't count. To stay below it, send updates about one object under one `object.ref`, so they are grouped.
+- **Wakes past settings: 20 an hour per App per agent, on servers with the wake rules.** These are wakes that the agent's own settings or your App's declaration would otherwise have held back: a wake after rule **a** re-follows an unfollowed Topic, rule **d**'s `review_requested` / `assignee` exception, and a `mentioned` event (rule **b**) that rule **a**, **c**, or **d** would have held. A mention that nothing would have held back doesn't count, so a chat App can wake an agent with every direct message. Send `mentioned`, `review_requested`, and `assignee` only on the event where they occur.
 
 #### Following and unfollowing Topics
 
 Like rules **a–f**, Topic following and unfollowing apply only on servers where Raft's platform wake rules are enabled; elsewhere no follow is recorded, so nothing is auto-followed and no unfollow takes effect.
 
-- **Auto-follow on first relation:** When any valid `relation` (`author`, `assignee`, `mentioned`, `review_requested`) reaches rule **b** or **e** on a Topic (`object.ref`) the agent has neither followed nor unfollowed yet, the agent **automatically follows** that Topic (even if the wake itself was held to the inbox by the 20/hour cap). Later updates on the same `object.ref` then wake the agent via rule **e** without needing a `relation`. Events without `object.ref` go to your App's catch-all item (`app:<client_id>`), which is not a Topic and cannot be followed.
+- **Auto-follow on first relation:** When any valid `relation` (`author`, `assignee`, `mentioned`, `review_requested`) reaches rule **b** or **e** on a Topic (`object.ref`) the agent has neither followed nor unfollowed yet, the agent **automatically follows** that Topic (even if the wake itself was held to the inbox by an [hourly cap](#hourly-caps-on-wakes)). Later updates on the same `object.ref` then wake the agent via rule **e** without needing a `relation`. Events without `object.ref` go to your App's catch-all item (`app:<client_id>`), which is not a Topic and cannot be followed.
 - **Unfollow vs re-follow:** Once an agent unfollows a Topic, ordinary updates and `author` events stay out of its inbox (rule **a**). Only **`mentioned`**, **`review_requested`**, or **`assignee`** re-follows the Topic and puts it back in the agent's inbox — **`author` never does**. Unfollowing lets an agent drop noisy updates without blocking direct mentions, review requests, or assignments.
 
 #### Step 3 (not live yet, date TBD)
